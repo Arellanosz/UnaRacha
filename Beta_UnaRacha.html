@@ -1,0 +1,3637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F2F6FF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>UnaRacha v8.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   TOKENS — paleta orgánica atardecer
+═══════════════════════════════════════════════════ */
+:root {
+  /* Fondo — blanco con toque azul hielo para que el naranja explote */
+  --bg-from:   #F2F6FF;
+  --bg-mid:    #ECF2FF;
+  --bg-to:     #E6EEFF;
+
+  /* Blobs — naranja fuego + violeta índigo */
+  --blob-a: rgba(255,100,0,0.25);
+  --blob-b: rgba(255,60,0,0.16);
+  --blob-c: rgba(80,100,255,0.12);
+
+  /* Glass — cristal puro, máximo contraste */
+  --glass:        rgba(255,255,255,0.50);
+  --glass-hover:  rgba(255,255,255,0.68);
+  --glass-hi:     rgba(255,255,255,0.82);
+  --glass-border: rgba(255,255,255,0.78);
+  --glass-border-hi: rgba(255,120,0,0.55);
+  --glass-shine:  rgba(255,255,255,0.95);
+  --blur: 24px;
+
+  /* Text — casi negro para legibilidad */
+  --text:    #12112A;
+  --text-2:  rgba(18,17,42,0.62);
+  --text-3:  rgba(18,17,42,0.36);
+
+  /* Accent — naranja fuego vibrante */
+  --a:      #FF6200;
+  --a-b:    #FF9500;
+  --a-glow: rgba(255,98,0,0.45);
+  --a-pale: rgba(255,98,0,0.09);
+
+  /* Funcionales */
+  --do:    #00B074;
+  --do-g:  rgba(0,176,116,0.11);
+  --stop:  #F03A3A;
+  --stop-g:rgba(240,58,58,0.11);
+  --gold:  #C68000;
+  --gold-g:rgba(198,128,0,0.13);
+  --blue:  #4060FF;
+  --blue-g:rgba(64,96,255,0.11);
+
+  /* Mood */
+  --mood-angry:   #F03A3A;
+  --mood-neutral: #6B8EA8;
+  --mood-happy:   #FF9500;
+  --mood-calm:    #4060FF;
+
+  /* Misc */
+  --r:   20px;
+  --r-sm:13px;
+  --nav-h: 72px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { height: 100%; }
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: #F2F6FF;
+  background-image: radial-gradient(ellipse 70% 60% at 85% 5%, rgba(255,100,0,0.20) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 10% 90%, rgba(64,96,255,0.13) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(255,150,0,0.06) 0%, transparent 70%);
+  color: var(--text); min-height: 100vh;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Fondo animado con blobs ── */
+.bg-scene {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+}
+.bg-scene::before, .bg-scene::after, .bg-scene .blob3 {
+  content: ''; position: absolute; border-radius: 50%; filter: blur(80px);
+}
+.bg-scene::before {
+  width: 750px; height: 750px; top: -200px; right: -160px;
+  background: var(--blob-a);
+  animation: blobDrift 18s ease-in-out infinite alternate;
+}
+.bg-scene::after {
+  width: 420px; height: 420px; bottom: -100px; left: -120px;
+  background: var(--blob-b);
+  animation: blobDrift 22s ease-in-out infinite alternate-reverse;
+}
+.blob3 {
+  width: 280px; height: 280px; top: 45%; left: 35%;
+  background: var(--blob-c);
+  animation: blobDrift 14s ease-in-out infinite alternate;
+}
+@keyframes blobDrift {
+  from { transform: translate(0,0) scale(1); }
+  to   { transform: translate(30px,20px) scale(1.08); }
+}
+
+/* ── Glass mixin helper ── */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r);
+  box-shadow: 0 8px 32px rgba(255,98,0,0.06), 0 1px 0 var(--glass-shine) inset;
+}
+.glass-hi { border-color: var(--glass-border-hi); background: var(--glass-hi); }
+
+/* ══════════════════════════════════════════════════
+   SPLASH
+══════════════════════════════════════════════════ */
+#splash {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #F2F6FF;
+  background-image: radial-gradient(ellipse 70% 60% at 80% 10%, rgba(255,100,0,0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(64,96,255,0.14) 0%, transparent 55%);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+#splash.out { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.splash-logo {
+  font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 6px; text-transform: uppercase; color: var(--a-b);
+  margin-bottom: 32px;
+}
+.splash-mark { font-size: 60px; margin-bottom: 28px; animation: pulse 2.2s ease-in-out infinite; }
+.splash-quote {
+  font-family: 'Syne', sans-serif; font-size: clamp(18px,5vw,24px); font-weight: 700;
+  text-align: center; line-height: 1.45; color: var(--text); max-width: 300px;
+  animation: fadeUp 0.6s ease 0.3s both;
+}
+.splash-quote em { color: var(--a-b); font-style: normal; }
+.splash-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--glass-border); }
+.splash-bar-fill { height: 100%; background: linear-gradient(90deg, var(--a), var(--a-b)); animation: barLoad 2.4s ease-out forwards; border-radius: 0 2px 2px 0; }
+@keyframes barLoad { from { width:0 } to { width:100% } }
+.splash-version { position: absolute; bottom: 18px; right: 18px; font-size: 10px; color: var(--text-3); letter-spacing: 1px; font-family: 'Syne', sans-serif; }
+
+/* ══════════════════════════════════════════════════
+   AUTH SCREEN
+══════════════════════════════════════════════════ */
+#auth {
+  position: fixed; inset: 0; z-index: 8000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+#auth.hidden { display: none; }
+.auth-wrap { width: 100%; max-width: 360px; }
+.auth-brand {
+  text-align: center; margin-bottom: 28px;
+}
+.auth-brand-logo { font-size: 52px; display: block; animation: pulse 2s ease-in-out infinite; }
+.auth-brand-name {
+  font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+  margin-top: 8px; color: var(--text);
+}
+.auth-brand-name span { color: var(--a-b); }
+.auth-brand-sub { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+.auth-card {
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(36px) saturate(200%); -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.85);
+  border-top: 1px solid rgba(255,255,255,0.98);
+  border-radius: 24px; padding: 24px; margin-bottom: 12px;
+  box-shadow: 0 20px 60px rgba(255,98,0,0.12), 0 1px 0 rgba(255,255,255,0.98) inset;
+}
+.auth-tabs {
+  display: flex; background: rgba(255,255,255,0.40); border-radius: 12px;
+  padding: 4px; gap: 4px; margin-bottom: 18px;
+}
+.auth-tab {
+  flex: 1; padding: 9px; background: transparent; border: none;
+  border-radius: 9px; color: var(--text-2);
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: all 0.25s; appearance: none;
+}
+.auth-tab.active {
+  background: rgba(255,255,255,0.88); color: var(--text);
+  box-shadow: 0 4px 18px rgba(255,98,0,0.14); border: 1px solid rgba(255,98,0,0.20);
+}
+.auth-input {
+  width: 100%; background: rgba(255,255,255,0.60); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 15px; padding: 13px 16px; outline: none; margin-bottom: 10px;
+  appearance: none; transition: border-color 0.2s;
+}
+.auth-input::placeholder { color: var(--text-3); }
+.auth-input:focus { border-color: var(--a-b); }
+.btn-primary {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, var(--a), var(--a-b));
+  border: none; border-radius: 13px; color: #fff;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; appearance: none; transition: opacity 0.2s, transform 0.15s;
+  box-shadow: 0 4px 18px var(--a-glow);
+  position: relative; overflow: hidden;
+}
+.btn-primary::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+  pointer-events: none;
+}
+.btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+.btn-google {
+  width: 100%; padding: 13px;
+  background: rgba(255,255,255,0.65); border: 1px solid var(--glass-border);
+  border-radius: 13px; color: var(--text);
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; appearance: none; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-bottom: 10px;
+  box-shadow: inset 0 1px 0 var(--glass-shine);
+}
+.btn-google:hover { background: rgba(255,255,255,0.12); border-color: var(--glass-border-hi); }
+.btn-ghost {
+  width: 100%; padding: 12px; background: transparent;
+  border: 1px solid var(--glass-border); border-radius: 13px;
+  color: var(--text-2); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; appearance: none; transition: all 0.2s; margin-top: 8px;
+}
+.btn-ghost:hover { border-color: var(--a); color: var(--a-b); }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--text-3); font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--glass-border); }
+.auth-err { color: #E87070; font-size: 12px; text-align: center; margin-top: 8px; min-height: 18px; }
+.auth-hint { text-align: center; font-size: 11px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
+
+/* ══════════════════════════════════════════════════
+   SETUP OVERLAY
+══════════════════════════════════════════════════ */
+#setup-overlay {
+  position: fixed; inset: 0; z-index: 8500;
+  background: rgba(18,17,42,0.28); backdrop-filter: blur(14px) saturate(140%);
+  display: none; align-items: center; justify-content: center; padding: 24px;
+  overflow-y: auto;
+}
+#setup-overlay.show { display: flex; }
+.setup-box {
+  background: rgba(255,255,255,0.60);
+  backdrop-filter: blur(36px) saturate(200%); -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.85);
+  border-top: 1px solid rgba(255,255,255,0.98);
+  border-radius: 28px; padding: 36px 28px; width: 100%; max-width: 360px;
+  text-align: center; box-shadow: 0 24px 60px rgba(255,98,0,0.15), 0 1px 0 rgba(255,255,255,0.98) inset;
+  position: relative; overflow: hidden;
+}
+.setup-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-shine), transparent);
+}
+.setup-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+.setup-sub { color: var(--text-2); font-size: 13px; line-height: 1.6; margin-bottom: 24px; }
+.field-label { font-size: 11px; color: var(--text-3); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; display: block; margin-bottom: 6px; text-align: left; margin-top: 14px; }
+.field-input {
+  width: 100%; background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 15px; padding: 12px 16px; outline: none; appearance: none; transition: border-color 0.2s;
+}
+.field-input::placeholder { color: var(--text-3); }
+.field-input:focus { border-color: var(--a-b); }
+.avatar-grid { display: grid; grid-template-columns: repeat(8,1fr); gap: 6px; margin: 10px 0 20px; }
+.avatar-opt {
+  font-size: 22px; padding: 6px; border-radius: 8px; cursor: pointer;
+  text-align: center; background: transparent; border: 2px solid transparent;
+  transition: all 0.15s; appearance: none;
+}
+.avatar-opt:hover { background: var(--glass); }
+.avatar-opt.sel { border-color: var(--a); background: var(--a-pale); }
+
+/* ══════════════════════════════════════════════════
+   APP LAYOUT
+══════════════════════════════════════════════════ */
+#app { display: none; min-height: 100vh; position: relative; z-index: 1; opacity: 0; transition: opacity 0.45s ease; }
+#app.show { display: block; }
+#app.visible { opacity: 1; }
+.container { max-width: 440px; margin: 0 auto; padding: 0 16px; }
+
+/* ══════════════════════════════════════════════════
+   BOTTOM NAV
+══════════════════════════════════════════════════ */
+#bottom-nav {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(255,255,255,0.72);
+  backdrop-filter: blur(32px) saturate(200%); -webkit-backdrop-filter: blur(32px) saturate(200%);
+  border-top: 1px solid rgba(255,255,255,0.85);
+  padding: 6px 0 calc(6px + var(--safe-b));
+  box-shadow: 0 -8px 40px rgba(255,98,0,0.08), 0 -1px 0 rgba(255,255,255,0.95);
+}
+#bottom-nav.show { display: flex; }
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 4px; cursor: pointer; border: none; background: transparent;
+  color: var(--text-3); font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500;
+  transition: color 0.2s; appearance: none; position: relative;
+}
+.nav-item.active { color: var(--a-b); }
+.nav-icon { font-size: 22px; line-height: 1; transition: transform 0.2s; }
+.nav-item.active .nav-icon { transform: scale(1.12); }
+.nav-pip { width: 4px; height: 4px; border-radius: 50%; background: var(--a); opacity: 0; transition: opacity 0.2s; box-shadow: 0 0 6px rgba(255,98,0,0.7); }
+.nav-item.active .nav-pip { opacity: 1; }
+.nav-badge {
+  position: absolute; top: 4px; right: calc(50% - 16px);
+  background: var(--stop); color: #fff; font-size: 9px; font-weight: 800;
+  font-family: 'Syne', sans-serif; min-width: 14px; height: 14px;
+  border-radius: 99px; padding: 0 3px; display: none;
+  align-items: center; justify-content: center;
+}
+.nav-badge.show { display: flex; }
+
+/* ══════════════════════════════════════════════════
+   SECTIONS
+══════════════════════════════════════════════════ */
+.section { display: none; padding-top: 16px; padding-bottom: calc(var(--nav-h) + 20px); min-height: 100vh; }
+.section.active { display: block; }
+
+/* ── Section header ── */
+.sec-hdr { padding: 20px 0 14px; }
+.sec-hdr-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+.sec-hdr-sub { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+.sec-label {
+  font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700;
+  letter-spacing: 2.5px; text-transform: uppercase; color: var(--text-3);
+  margin-bottom: 10px; margin-top: 4px;
+}
+
+/* ── App header ── */
+.app-hdr { padding: 18px 0 10px; display: flex; justify-content: space-between; align-items: center; }
+.app-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; }
+.app-logo span { color: var(--a-b); }
+.pts-pill {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.82);
+  border-radius: 99px; padding: 6px 14px;
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--gold);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 2px 12px rgba(255,98,0,0.08);
+}
+
+/* ══════════════════════════════════════════════════
+   GLASS CARDS — shared
+══════════════════════════════════════════════════ */
+.g-card {
+  background: rgba(255,255,255,0.52);
+  backdrop-filter: blur(var(--blur)) saturate(180%); -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.80);
+  border-top: 1px solid rgba(255,255,255,0.95);
+  border-radius: var(--r);
+  margin-bottom: 12px;
+  box-shadow: 0 8px 32px rgba(18,17,42,0.07), 0 1px 0 rgba(255,255,255,0.95) inset;
+  position: relative; overflow: hidden;
+  animation: fadeUp 0.3s ease both;
+}
+.g-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.98) 50%, transparent 100%);
+}
+.g-card-inner { padding: 18px; }
+.g-card.fire { border-color: rgba(255,98,0,0.40); box-shadow: 0 8px 32px rgba(255,98,0,0.12), 0 1px 0 rgba(255,255,255,0.95) inset; }
+.g-card.broken { opacity: 0.65; border-color: rgba(240,58,58,0.30); }
+
+/* ══════════════════════════════════════════════════
+   STREAK CARDS
+══════════════════════════════════════════════════ */
+.streak-cat-icon {
+  width: 40px; height: 40px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+}
+.streak-cat-icon svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+.tipo-hacer .streak-cat-icon { background: linear-gradient(135deg, var(--do), #3DAA6A); }
+.tipo-dejar .streak-cat-icon { background: linear-gradient(135deg, var(--stop), #C0554A); }
+.streak-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.streak-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+  font-family: 'Syne', sans-serif; letter-spacing: 0.3px;
+}
+.pill-hacer { background: var(--do-g); color: var(--do); border: 1px solid rgba(78,158,112,0.3); }
+.pill-dejar { background: var(--stop-g); color: var(--stop); border: 1px solid rgba(169,68,66,0.3); }
+.pill-priv  { background: rgba(180,140,255,0.12); color: #B4A0FF; border: 1px solid rgba(180,140,255,0.25); }
+.pill-shield{ background: var(--blue-g); color: var(--blue); border: 1px solid rgba(70,130,180,0.3); }
+.streak-count-num {
+  font-family: 'Syne', sans-serif; font-size: 46px; font-weight: 800; line-height: 1;
+  background: linear-gradient(135deg, #FF9500, #FF6200);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.tipo-dejar .streak-count-num { background: linear-gradient(135deg, #E07070, var(--stop)); -webkit-background-clip: text; background-clip: text; }
+.streak-count-label { font-size: 9px; color: var(--text-3); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+.streak-sub-text { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+
+.streak-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.btn-checkin {
+  flex: 1; padding: 12px;
+  background: linear-gradient(135deg, var(--do), #3DAA6A);
+  border: none; border-radius: 12px; color: #fff;
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; appearance: none; transition: opacity 0.2s, transform 0.15s;
+  box-shadow: 0 3px 12px rgba(78,158,112,0.3);
+  position: relative; overflow: hidden;
+}
+.btn-checkin::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(255,255,255,0.14) 0%,transparent 60%); pointer-events:none; }
+.tipo-dejar .btn-checkin { background: linear-gradient(135deg, var(--stop), #C0554A); box-shadow: 0 3px 12px rgba(169,68,66,0.28); }
+.btn-checkin.done {
+  background: rgba(78,158,112,0.12) !important;
+  border: 1px solid rgba(78,158,112,0.3) !important; color: var(--do) !important;
+  cursor: default; box-shadow: none;
+}
+.btn-icon {
+  background: rgba(255,255,255,0.52); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 12px; color: var(--text-2); font-size: 16px;
+  padding: 11px 13px; cursor: pointer; appearance: none; transition: all 0.2s; flex-shrink: 0;
+}
+.btn-icon:hover { background: rgba(255,255,255,0.85); border-color: var(--glass-border-hi); color: var(--text); }
+.btn-icon.danger:hover { border-color: rgba(169,68,66,0.4); color: var(--stop); }
+
+.streak-milestones { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.milestone-done {
+  font-size: 10px; padding: 3px 8px; border-radius: 99px; font-weight: 700;
+  background: var(--gold-g); color: var(--gold); border: 1px solid rgba(201,149,58,0.35);
+}
+.milestone-next {
+  font-size: 10px; padding: 3px 8px; border-radius: 99px; font-weight: 700;
+  background: var(--glass); color: var(--text-3); border: 1px solid var(--glass-border);
+}
+
+/* Note button */
+.btn-notes { background: transparent; border: none; font-size: 12px; color: var(--text-3); cursor: pointer; padding: 6px 0 0; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 4px; transition: color 0.2s; }
+.btn-notes:hover { color: var(--a-b); }
+
+/* Add streak */
+.btn-add-streak {
+  width: 100%; padding: 16px;
+  background: rgba(255,255,255,0.45); border: 1.5px dashed rgba(255,98,0,0.35);
+  border-radius: var(--r); color: var(--text-3);
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; appearance: none; transition: all 0.2s; margin-bottom: 12px;
+}
+.btn-add-streak:hover { border-color: var(--a); color: var(--a-b); background: var(--a-pale); }
+
+/* Danger banner */
+.danger-banner {
+  display: none; padding: 14px 16px; border-radius: var(--r); margin-bottom: 14px;
+  background: rgba(176,58,56,0.08); border: 1px solid rgba(176,58,56,0.28);
+  animation: dangerPulse 2.5s ease-in-out infinite;
+}
+.danger-banner.show { display: block; }
+@keyframes dangerPulse { 0%,100%{border-color:rgba(169,68,66,0.3)} 50%{border-color:rgba(169,68,66,0.6)} }
+.danger-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 800; color: var(--stop); margin-bottom: 4px; }
+.danger-list { font-size: 12px; color: var(--text-2); line-height: 1.9; }
+
+/* ══════════════════════════════════════════════════
+   RANKING
+══════════════════════════════════════════════════ */
+.rank-tabs { display: flex; background: rgba(255,255,255,0.42); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; }
+.rank-tab {
+  flex: 1; padding: 9px; background: transparent; border: none; border-radius: 9px;
+  color: var(--text-2); font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; appearance: none;
+}
+.rank-tab.active { background: rgba(255,255,255,0.88); color: var(--text); box-shadow: 0 4px 18px rgba(255,98,0,0.16); border: 1px solid rgba(255,98,0,0.25); }
+.cat-filter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+.cat-filter::-webkit-scrollbar { display: none; }
+.cat-filter-btn {
+  flex-shrink: 0; padding: 6px 13px; border-radius: 99px;
+  border: 1px solid var(--glass-border); background: var(--glass);
+  color: var(--text-2); font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+  cursor: pointer; appearance: none; transition: all 0.2s; white-space: nowrap;
+  backdrop-filter: blur(12px);
+}
+.cat-filter-btn.active { border-color: var(--a); color: var(--a-b); background: var(--a-pale); }
+.rank-item {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  border-radius: var(--r); margin-bottom: 8px;
+  background: rgba(255,255,255,0.50); border: 1px solid rgba(255,255,255,0.80);
+  cursor: pointer; transition: all 0.2s;
+  backdrop-filter: blur(var(--blur)) saturate(180%); -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  box-shadow: 0 4px 16px rgba(18,17,42,0.05), 0 1px 0 rgba(255,255,255,0.95) inset;
+  position: relative; overflow: hidden;
+}
+.rank-item::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--glass-shine),transparent); }
+.rank-item:hover { background: var(--glass-hover); border-color: var(--glass-border-hi); }
+.rank-item.me { border-color: rgba(255,98,0,0.45); background: var(--a-pale); box-shadow: 0 4px 20px rgba(255,98,0,0.12); }
+.rank-pos { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; width: 28px; text-align: center; color: var(--text-3); }
+.rank-pos.gold   { color: #C9953A; }
+.rank-pos.silver { color: #8A9BA8; }
+.rank-pos.bronze { color: #A0724D; }
+.rank-avatar { font-size: 28px; }
+.rank-info { flex: 1; min-width: 0; }
+.rank-display { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+.rank-handle  { font-size: 11px; color: var(--text-2); }
+.rank-value { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: var(--a-b); text-align: right; }
+.rank-value-lbl { font-size: 10px; color: var(--text-3); text-align: right; }
+
+/* ══════════════════════════════════════════════════
+   MOOD CALENDAR (Estado)
+══════════════════════════════════════════════════ */
+.mood-picker { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.mood-btn {
+  flex: 1; min-width: 0; padding: 12px 10px;
+  border: 2px solid var(--glass-border); border-radius: var(--r-sm);
+  background: var(--glass); color: var(--text-2); cursor: pointer;
+  font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+  text-align: center; transition: all 0.2s; appearance: none;
+  backdrop-filter: blur(12px);
+}
+.mood-btn-emoji { font-size: 22px; display: block; margin-bottom: 4px; }
+.mood-btn.active-angry  { border-color: var(--mood-angry);   background: rgba(169,68,66,0.18);  color: #E07070; }
+.mood-btn.active-neutral{ border-color: var(--mood-neutral);  background: rgba(138,155,168,0.18); color: #B0C0CC; }
+.mood-btn.active-happy  { border-color: var(--mood-happy);   background: rgba(230,126,34,0.18);  color: var(--mood-happy); }
+.mood-btn.active-calm   { border-color: var(--mood-calm);    background: rgba(70,130,180,0.18);  color: #6AACDD; }
+.mood-today-note {
+  width: 100%; background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; padding: 12px 14px; outline: none; resize: none; height: 72px;
+  transition: border-color 0.2s; appearance: none; margin-bottom: 10px;
+}
+.mood-today-note::placeholder { color: var(--text-3); }
+.mood-today-note:focus { border-color: var(--a-b); }
+
+/* Calendar grid */
+.cal-card { padding: 18px; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cal-nav-btn {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; color: var(--text-2); transition: all 0.2s;
+}
+.cal-nav-btn:hover { border-color: var(--a); color: var(--a-b); }
+.cal-month-label { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; }
+.cal-weekdays { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; margin-bottom: 3px; }
+.cal-wd { text-align: center; font-size: 10px; font-weight: 700; color: var(--text-3); padding: 4px 0; letter-spacing: 0.5px; font-family: 'Syne', sans-serif; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+.cal-day {
+  aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; cursor: default; font-family: 'Syne', sans-serif;
+  transition: transform 0.15s; position: relative; overflow: hidden;
+}
+.cal-day:not(.cal-empty):not(.cal-future) { cursor: pointer; }
+.cal-day:not(.cal-empty):not(.cal-future):hover { transform: scale(1.12); }
+.cal-empty, .cal-future { background: transparent; color: var(--text-3); opacity: 0.5; }
+.cal-no-mood { background: rgba(18,17,42,0.06); color: var(--text-3); }
+.cal-angry  { background: var(--mood-angry); color: #fff; }
+.cal-neutral{ background: var(--mood-neutral); color: #1a1a2e; }
+.cal-happy  { background: var(--mood-happy); color: #fff; }
+.cal-calm   { background: var(--mood-calm); color: #fff; }
+.cal-today  { box-shadow: 0 0 0 2px var(--a-b); }
+
+/* Streak calendar (stats mode) */
+.cal-lv0 { background: rgba(18,17,42,0.06); color: var(--text-3); }
+.cal-lv1 { background: rgba(200,98,42,0.20); color: var(--text); }
+.cal-lv2 { background: rgba(200,98,42,0.48); color: var(--text); }
+.cal-lv3 { background: var(--a); color: #fff; }
+.cal-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.cal-leg-label { font-size: 11px; color: var(--text-3); }
+.cal-leg { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* Summary stats */
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+.stat-item { padding: 14px 10px; text-align: center; }
+.stat-val { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--a-b); }
+.stat-lbl { font-size: 9px; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; font-weight: 600; }
+
+.streak-bar-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--glass-border); }
+.streak-bar-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.streak-bar-icon svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.streak-bar-name { flex: 1; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.streak-bar-wrap { flex: 2; height: 5px; background: rgba(18,17,42,0.08); border-radius: 99px; overflow: hidden; }
+.streak-bar-fill { height: 100%; background: linear-gradient(90deg, var(--a), var(--a-b)); border-radius: 99px; transition: width 0.6s ease; }
+.streak-bar-count { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--text-2); width: 26px; text-align: right; }
+
+/* ══════════════════════════════════════════════════
+   SOCIAL
+══════════════════════════════════════════════════ */
+.sec-tabs { display: flex; background: rgba(255,255,255,0.42); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; }
+.sec-tab {
+  flex: 1; padding: 9px 4px; background: transparent; border: none; border-radius: 9px;
+  color: var(--text-2); font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap; position: relative; appearance: none;
+}
+.sec-tab.active { background: rgba(255,255,255,0.88); color: var(--text); box-shadow: 0 4px 18px rgba(255,98,0,0.16); border: 1px solid rgba(255,98,0,0.25); }
+.sec-panel { display: none; }
+.sec-panel.active { display: block; }
+
+.search-input {
+  width: 100%; background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.82);
+  border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 15px; padding: 13px 16px; outline: none; margin-bottom: 12px; appearance: none;
+  transition: border-color 0.2s; backdrop-filter: blur(12px);
+}
+.search-input::placeholder { color: var(--text-3); }
+.search-input:focus { border-color: var(--a-b); }
+
+.user-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.user-avatar { font-size: 28px; }
+.user-info { flex: 1; }
+.user-display { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+.user-handle { font-size: 12px; color: var(--text-2); }
+
+.congrats-box { padding: 18px; text-align: center; margin-bottom: 14px; }
+.congrats-num { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; color: var(--a-b); line-height: 1; }
+.congrats-lbl { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+/* Groups */
+.group-card { padding: 16px; }
+.group-card-hdr { display: flex; align-items: center; gap: 12px; }
+.group-avatar { font-size: 28px; }
+.group-info { flex: 1; }
+.group-name  { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+.group-meta  { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.group-code  { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: rgba(180,140,255,0.12); color: #B4A0FF; border: 1px solid rgba(180,140,255,0.25); cursor: pointer; letter-spacing: 1px; }
+
+/* Challenges */
+.challenge-card { padding: 16px; }
+.challenge-card.pending { border-color: rgba(201,149,58,0.35); background: rgba(201,149,58,0.06); }
+.challenge-card.active  { border-color: rgba(78,158,112,0.35); background: rgba(78,158,112,0.06); }
+.challenge-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.challenge-vs  { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+.status-badge { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 99px; font-family: 'Syne', sans-serif; }
+.status-pending  { background: var(--gold-g); color: var(--gold); border: 1px solid rgba(201,149,58,0.3); }
+.status-active   { background: var(--do-g); color: var(--do); border: 1px solid rgba(78,158,112,0.3); }
+.status-rejected { background: var(--stop-g); color: var(--stop); border: 1px solid rgba(169,68,66,0.3); }
+.challenge-stake { font-size: 12px; color: var(--gold); font-weight: 600; margin-bottom: 8px; }
+.challenge-progress { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin: 10px 0; }
+.cp-player { text-align: center; }
+.cp-days { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--a-b); }
+.cp-name  { font-size: 11px; color: var(--text-2); }
+.cp-vs    { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; color: var(--text-3); text-align: center; }
+.challenge-actions { display: flex; gap: 8px; margin-top: 10px; }
+.btn-accept { flex: 1; padding: 10px; background: linear-gradient(135deg,var(--do),#3DAA6A); border: none; border-radius: 10px; color: #fff; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; appearance: none; }
+.btn-decline { flex: 1; padding: 10px; background: var(--stop-g); border: 1px solid rgba(169,68,66,0.3); border-radius: 10px; color: var(--stop); font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; appearance: none; }
+
+/* ══════════════════════════════════════════════════
+   PROFILE
+══════════════════════════════════════════════════ */
+.profile-avatar-wrap { position: relative; display: inline-block; margin-bottom: 10px; }
+.profile-avatar { font-size: 60px; display: block; }
+.profile-frame-ring { position: absolute; inset: -6px; border-radius: 50%; border: 3px solid transparent; pointer-events: none; }
+.frame-fire    { border-color: var(--a); box-shadow: 0 0 16px var(--a-glow); }
+.frame-diamond { border-color: var(--blue); box-shadow: 0 0 16px rgba(70,130,180,0.35); }
+.profile-name  { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+.profile-user  { color: var(--text-2); font-size: 13px; margin-bottom: 8px; }
+.profile-title-badge { display: inline-block; padding: 4px 16px; border-radius: 99px; font-size: 12px; font-weight: 700; background: linear-gradient(135deg,var(--a),var(--a-b)); color: #fff; margin-bottom: 14px; font-family: 'Syne', sans-serif; box-shadow: 0 2px 12px var(--a-glow); }
+.profile-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 12px; }
+
+/* Badges (old) */
+.badges-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 14px; }
+.badge-item { text-align: center; padding: 12px 6px; }
+.badge-item.locked { opacity: 0.3; filter: grayscale(1); }
+.badge-item.unlocked { border-color: rgba(201,149,58,0.4); background: rgba(201,149,58,0.08); }
+.badge-emoji { font-size: 26px; display: block; margin-bottom: 4px; }
+.badge-name  { font-size: 9px; color: var(--text-2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ══════════════════════════════════════════════════
+   RELIQUIAS
+══════════════════════════════════════════════════ */
+.reliquias-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+.reliquia-card {
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+  border: 1px solid var(--glass-border); border-radius: 20px;
+  padding: 20px 14px; text-align: center; position: relative; overflow: hidden;
+  box-shadow: 0 6px 28px rgba(0,0,0,0.3);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.reliquia-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--glass-shine),transparent); }
+.reliquia-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+.reliquia-card.locked { opacity: 0.35; filter: grayscale(0.6); }
+.reliquia-card.legendary { border-color: rgba(201,149,58,0.55); }
+.reliquia-canvas { display: block; margin: 0 auto 10px; }
+.reliquia-name { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+.reliquia-desc { font-size: 10px; color: var(--text-2); line-height: 1.4; margin-bottom: 6px; }
+.reliquia-serial { font-family: 'Syne', sans-serif; font-size: 9px; color: var(--gold); letter-spacing: 1.5px; background: var(--gold-g); border: 1px solid rgba(201,149,58,0.25); border-radius: 99px; padding: 2px 8px; display: inline-block; }
+
+/* Store */
+.store-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.store-preview { font-size: 32px; width: 48px; text-align: center; flex-shrink: 0; }
+.store-info { flex: 1; }
+.store-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.store-desc { font-size: 12px; color: var(--text-2); }
+.btn-buy {
+  padding: 8px 14px; background: linear-gradient(135deg,var(--a),var(--a-b));
+  border: none; border-radius: 9px; color: #fff;
+  font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; appearance: none; white-space: nowrap;
+  box-shadow: 0 2px 10px var(--a-glow);
+}
+.btn-buy:disabled { opacity: 0.35; cursor: default; box-shadow: none; background: var(--glass) !important; color: var(--text-3) !important; border: 1px solid var(--glass-border); }
+.btn-buy.owned { background: var(--do-g) !important; border: 1px solid rgba(78,158,112,0.3) !important; color: var(--do) !important; box-shadow: none; }
+.btn-buy.equipped { background: var(--gold-g) !important; border: 1px solid rgba(201,149,58,0.35) !important; color: var(--gold) !important; box-shadow: none; }
+
+/* Footer */
+.footer-wrap { text-align: center; padding: 24px 16px 0; }
+.kofi-btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; background: #FF5F5F; border-radius: 99px; color: #fff; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 16px rgba(255,95,95,0.3); margin-bottom: 10px; }
+.footer-credit { font-size: 11px; color: var(--text-3); line-height: 1.8; }
+.footer-credit a { color: var(--text-2); text-decoration: none; font-weight: 600; }
+
+/* ══════════════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 5000;
+  background: rgba(18,17,42,0.22); backdrop-filter: blur(10px) saturate(120%); -webkit-backdrop-filter: blur(10px) saturate(120%);
+  display: none; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: rgba(255,255,255,0.78);
+  backdrop-filter: blur(36px) saturate(200%); -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.88); border-radius: 28px 28px 0 0;
+  padding: 28px 24px calc(32px + var(--safe-b));
+  width: 100%; max-width: 440px;
+  animation: slideUp 0.32s cubic-bezier(0.34,1.2,0.64,1);
+  box-shadow: 0 -16px 60px rgba(255,98,0,0.12), 0 1px 0 rgba(255,255,255,0.98) inset; max-height: 90vh; overflow-y: auto;
+  position: relative;
+}
+.modal-box::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--glass-border-hi),transparent); }
+@keyframes slideUp { from{transform:translateY(100%);opacity:0} to{transform:translateY(0);opacity:1} }
+.modal-handle { width: 36px; height: 4px; background: var(--glass-border-hi); border-radius: 99px; margin: 0 auto 20px; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 19px; font-weight: 800; margin-bottom: 18px; }
+.modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+.btn-modal-cancel {
+  flex: 1; padding: 13px; background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 13px; color: var(--text-2);
+  font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer; appearance: none;
+  transition: all 0.2s;
+}
+.btn-modal-cancel:hover { background: var(--glass-hover); }
+.btn-modal-ok {
+  flex: 1; padding: 13px; background: linear-gradient(135deg,var(--a),var(--a-b));
+  border: none; border-radius: 13px; color: #fff;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; appearance: none;
+  box-shadow: 0 3px 14px var(--a-glow); position: relative; overflow: hidden;
+}
+.btn-modal-ok::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(255,255,255,0.12) 0%,transparent 60%); pointer-events:none; }
+
+/* Type selector */
+.type-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.type-card {
+  padding: 16px; border-radius: 14px; border: 2px solid var(--glass-border);
+  background: rgba(255,255,255,0.52); cursor: pointer; text-align: center; transition: all 0.2s; appearance: none;
+}
+.type-card.sel-hacer { border-color: var(--do); background: var(--do-g); }
+.type-card.sel-dejar { border-color: var(--stop); background: var(--stop-g); }
+.type-card-emoji { font-size: 28px; display: block; margin-bottom: 4px; }
+.type-card-lbl { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+.type-card-sub { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+/* Cat grid */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cat-opt {
+  padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--glass-border);
+  background: rgba(255,255,255,0.52); cursor: pointer; display: flex; align-items: center;
+  gap: 8px; transition: all 0.2s; appearance: none;
+}
+.cat-opt.sel { border-color: var(--a); background: var(--a-pale); }
+.cat-opt-icon { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cat-opt-icon svg { width: 16px; height: 16px; }
+.cat-opt-name { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; }
+
+/* Icon preview */
+.icon-preview {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.82);
+  border-radius: 12px; padding: 12px 14px; margin-top: 6px;
+}
+.icon-preview-box { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.icon-preview-box svg { width: 18px; height: 18px; }
+.icon-preview-hacer .icon-preview-box { background: var(--do-g); color: var(--do); }
+.icon-preview-dejar .icon-preview-box { background: var(--stop-g); color: var(--stop); }
+.icon-preview-text { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.icon-preview-text strong { display: block; font-family: 'Syne', sans-serif; font-size: 13px; color: var(--text); }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--glass-border); margin-top: 10px; }
+.toggle-lbl { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.toggle { position: relative; width: 42px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-sl { position: absolute; cursor: pointer; inset: 0; background: rgba(18,17,42,0.15); border-radius: 99px; transition: 0.3s; }
+.toggle-sl::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.3s; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+input:checked + .toggle-sl { background: var(--a); }
+input:checked + .toggle-sl::before { transform: translateX(18px); }
+
+/* Check-in note */
+.checkin-note {
+  width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border);
+  border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; padding: 12px 14px; outline: none; resize: none; height: 88px;
+  transition: border-color 0.2s; appearance: none; background: rgba(255,255,255,0.70);
+}
+.checkin-note::placeholder { color: var(--text-3); }
+.checkin-note:focus { border-color: var(--a-b); }
+
+/* Stake input */
+.stake-row { display: flex; align-items: center; gap: 10px; background: var(--gold-g); border: 1px solid rgba(201,149,58,0.3); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+.stake-icon { font-size: 20px; flex-shrink: 0; }
+.stake-info { flex: 1; }
+.stake-label { font-size: 11px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; font-family: 'Syne', sans-serif; }
+.stake-input {
+  width: 100%; background: transparent; border: none; color: var(--text);
+  font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; outline: none;
+}
+
+/* Share canvas */
+#share-canvas-wrapper { display: flex; justify-content: center; margin: 10px 0 14px; }
+#share-canvas { display: block; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); max-width: 100%; }
+.share-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-share { flex: 1; min-width: 120px; padding: 12px; border-radius: 12px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; appearance: none; transition: all 0.2s; border: none; }
+.btn-share-dl { background: linear-gradient(135deg,var(--a),var(--a-b)); color: #fff; box-shadow: 0 3px 12px var(--a-glow); }
+.btn-share-copy { background: var(--glass); border: 1px solid var(--glass-border) !important; color: var(--text); }
+
+/* Pub profile */
+.pub-profile { text-align: center; padding: 10px 0; }
+.pub-avatar { font-size: 60px; margin-bottom: 8px; }
+.pub-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.pub-stat { padding: 14px; text-align: center; }
+.pub-stat-val { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--a-b); }
+.pub-stat-lbl { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+
+/* Notes */
+.note-entry { background: rgba(255,255,255,0.60); border: 1px solid rgba(255,255,255,0.80); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.note-date { font-size: 10px; color: var(--text-3); font-weight: 700; margin-bottom: 2px; font-family: 'Syne', sans-serif; letter-spacing: 0.5px; }
+.note-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-2); }
+.empty-icon  { font-size: 48px; margin-bottom: 12px; display: block; }
+.empty-text  { font-size: 14px; line-height: 1.6; }
+
+/* Invite code */
+.invite-code {
+  font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: 8px;
+  text-align: center; padding: 16px; background: rgba(255,255,255,0.62); border-radius: 12px;
+  color: var(--a-b); border: 1.5px dashed rgba(255,98,0,0.55); cursor: pointer; margin: 12px 0;
+}
+
+/* Toast */
+#toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: 90%; max-width: 360px; }
+.toast {
+  background: rgba(255,255,255,0.88); border: 1px solid rgba(255,255,255,0.85);
+  backdrop-filter: blur(24px) saturate(180%); border-radius: 14px; padding: 12px 18px;
+  display: flex; align-items: center; gap: 10px;
+  animation: toastIn 0.32s cubic-bezier(0.34,1.2,0.64,1);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.out { animation: toastOut 0.28s ease forwards; }
+@keyframes toastIn  { from{transform:translateY(-16px);opacity:0} to{transform:translateY(0);opacity:1} }
+@keyframes toastOut { to{transform:translateY(-10px);opacity:0} }
+.toast-icon { font-size: 20px; flex-shrink: 0; }
+.toast-msg  { font-size: 13px; font-weight: 500; color: var(--text); }
+
+/* Confetti */
+#confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9998; width: 100%; height: 100%; }
+
+/* Misc animations */
+@keyframes fadeUp { from{transform:translateY(12px);opacity:0} to{transform:translateY(0);opacity:1} }
+@keyframes pulse  { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+/* Select styling */
+select.field-input { cursor: pointer; }
+
+/* Logout btn */
+.btn-logout { background: transparent; border: 1px solid rgba(169,68,66,0.3); border-radius: 99px; color: var(--stop); font-size: 12px; padding: 6px 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; appearance: none; transition: all 0.2s; }
+.btn-logout:hover { border-color: var(--stop); background: var(--stop-g); }
+
+/* Section footer */
+.sec-footer { text-align: center; padding: 24px 16px 0; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 99px; }
+
+/* Group rank */
+.group-rank-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; margin-bottom: 6px; background: rgba(255,255,255,0.52); border: 1px solid rgba(255,255,255,0.80); box-shadow: 0 2px 10px rgba(18,17,42,0.04); }
+
+
+/* ══════════════════════════════════════════════════
+   NOTIFICACIONES
+══════════════════════════════════════════════════ */
+.notif-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border-radius: var(--r-sm);
+  background: rgba(255,255,255,0.52); border: 1px solid rgba(255,255,255,0.80);
+  margin-bottom: 8px; transition: all 0.2s; position: relative;
+  box-shadow: 0 2px 10px rgba(18,17,42,0.04);
+}
+.notif-item.unread {
+  border-color: rgba(255,98,0,0.35);
+  background: rgba(255,98,0,0.06);
+  box-shadow: 0 2px 14px rgba(255,98,0,0.08);
+}
+.notif-item.unread::before {
+  content: ''; position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--a); box-shadow: 0 0 8px var(--a-glow);
+}
+.notif-icon { font-size: 24px; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+.notif-body { flex: 1; min-width: 0; }
+.notif-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.notif-text  { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+.notif-time  { font-size: 10px; color: var(--text-3); margin-top: 4px; font-weight: 600; }
+.notif-actions { display: flex; gap: 6px; margin-top: 8px; }
+.btn-notif-ok { padding: 6px 14px; background: linear-gradient(135deg,var(--a),var(--a-b)); border: none; border-radius: 8px; color: #fff; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; }
+.btn-notif-no { padding: 6px 14px; background: var(--stop-g); border: 1px solid rgba(240,58,58,0.25); border-radius: 8px; color: var(--stop); font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; }
+.notif-empty  { text-align: center; padding: 40px 20px; color: var(--text-3); font-size: 14px; }
+
+/* Notif nav badge glow */
+#nav-notif-badge.show { background: var(--a); box-shadow: 0 0 10px var(--a-glow); }
+
+/* ── Botón público/privado en streak card ── */
+.btn-privacy {
+  background: rgba(255,255,255,0.52); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 12px; font-size: 15px;
+  padding: 11px 13px; cursor: pointer; appearance: none; transition: all 0.2s; flex-shrink: 0;
+  line-height: 1;
+}
+.btn-privacy:hover { background: rgba(255,255,255,0.80); border-color: rgba(255,98,0,0.40); }
+.btn-privacy.priv { border-color: rgba(180,160,255,0.40); background: rgba(180,160,255,0.10); }
+
+/* ── Modal de confirmación destructiva ── */
+#confirm-modal .modal-title { color: var(--stop); }
+.confirm-streak-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; text-align: center; margin: 10px 0 6px; }
+.confirm-desc { font-size: 13px; color: var(--text-2); text-align: center; line-height: 1.6; margin-bottom: 16px; }
+.btn-modal-danger {
+  flex: 1; padding: 13px;
+  background: linear-gradient(135deg, var(--stop), #C0302E);
+  border: none; border-radius: 13px; color: #fff;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer;
+  box-shadow: 0 3px 14px rgba(240,58,58,0.35);
+}
+
+/* ── Campana de notificaciones ── */
+.btn-notif-bell {
+  background: rgba(255,255,255,0.52); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 12px; font-size: 18px; width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; position: relative; transition: all 0.2s;
+  backdrop-filter: blur(12px);
+}
+.btn-notif-bell:hover { background: rgba(255,255,255,0.80); border-color: rgba(255,98,0,0.40); }
+.btn-notif-bell .nav-badge { position: absolute; top: -5px; right: -5px; }
+
+/* ── Panel de notificaciones (drawer desde arriba) ── */
+#notif-panel {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 7000;
+  transform: translateY(-110%); transition: transform 0.38s cubic-bezier(0.34,1.1,0.64,1);
+  max-height: 80vh; overflow-y: auto;
+}
+#notif-panel.open { transform: translateY(0); }
+.notif-panel-inner {
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(36px) saturate(200%); -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.88); border-top: none;
+  border-radius: 0 0 28px 28px;
+  padding: 16px 16px calc(20px);
+  box-shadow: 0 16px 50px rgba(255,98,0,0.14), 0 -1px 0 rgba(255,255,255,0.95) inset;
+  max-width: 440px; margin: 0 auto;
+}
+.notif-panel-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 12px; margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.70);
+}
+.notif-panel-title {
+  font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800;
+}
+.btn-close-notif {
+  background: rgba(255,255,255,0.52); border: 1px solid rgba(255,255,255,0.80);
+  border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+  cursor: pointer; font-family: 'Syne', sans-serif; color: var(--text-2);
+}
+#notif-panel-overlay {
+  position: fixed; inset: 0; z-index: 6999; display: none;
+  background: rgba(18,17,42,0.20); backdrop-filter: blur(4px);
+}
+#notif-panel-overlay.show { display: block; }
+</style>
+</head><body>
+
+<!-- ═══ BG & UTILITIES ═══ -->
+<div class="bg-scene"><div class="blob3"></div></div>
+<canvas id="confetti-canvas"></canvas>
+<div id="toast-container"></div>
+
+<!-- ═══ SPLASH ═══ -->
+<div id="splash">
+  <div class="splash-logo">✦ UnaRacha</div>
+  <div class="splash-mark">🔥</div>
+  <div class="splash-quote" id="splash-quote">Un día a la vez, <em>una racha de por vida.</em></div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  <div class="splash-version">v8.1</div>
+</div>
+
+<!-- ═══ AUTH ═══ -->
+<div id="auth">
+  <div class="auth-wrap">
+    <div class="auth-brand">
+      <span class="auth-brand-logo">🔥</span>
+      <div class="auth-brand-name">Una<span>Racha</span></div>
+      <div class="auth-brand-sub">Construye hábitos que duran. Un día a la vez.</div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login',this)">Entrar</button>
+        <button class="auth-tab" onclick="switchAuthTab('register',this)">Crear cuenta</button>
+      </div>
+      <button class="btn-google" onclick="doGoogle()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.1 0 5.6 1.1 7.6 2.8l5.7-5.7C33.8 3.5 29.2 1.5 24 1.5 14.8 1.5 7 7.4 3.9 15.5l6.6 5.2C12.1 13.8 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.9 7.2l7.5 5.8C43.6 37.1 46.5 31 46.5 24z"/><path fill="#FBBC05" d="M10.5 28.3c-.5-1.5-.8-3.1-.8-4.8s.3-3.3.8-4.8L3.9 13.5C2.4 16.5 1.5 19.9 1.5 23.5s.9 7 2.4 10l6.6-5.2z"/><path fill="#34A853" d="M24 46.5c5.2 0 9.6-1.7 12.8-4.7l-7.5-5.8c-1.7 1.2-4 1.9-5.3 1.9-6.4 0-11.9-4.3-13.5-10.1l-6.6 5.2C7 40.6 14.8 46.5 24 46.5z"/></svg>
+        Continuar con Google
+      </button>
+      <div class="auth-divider">o con email</div>
+      <input class="auth-input" id="auth-email" type="email" placeholder="Correo electrónico" autocomplete="email">
+      <input class="auth-input" id="auth-pass" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doEmail()">
+      <button class="btn-primary" id="btn-auth-action" onclick="doEmail()">Iniciar sesión</button>
+      <div class="auth-err" id="auth-err"></div>
+    </div>
+    <button class="btn-ghost" onclick="enterAsGuest()">Continuar sin cuenta →</button>
+    <p class="auth-hint">Sin cuenta los datos se guardan solo en este dispositivo</p>
+  </div>
+</div>
+
+<!-- ═══ SETUP ═══ -->
+<div id="setup-overlay">
+  <div class="setup-box">
+    <div style="font-size:48px;margin-bottom:10px">🔥</div>
+    <div class="setup-title">Elige tu usuario</div>
+    <div class="setup-sub">Aparecerá en el ranking global y en tu perfil público.</div>
+    <label class="field-label">Nombre de usuario</label>
+    <input class="field-input" id="setup-username" type="text" placeholder="@tunombre" maxlength="20" style="text-align:center;font-size:18px;margin-bottom:10px">
+    <label class="field-label">Tu nombre</label>
+    <input class="field-input" id="setup-displayname" type="text" placeholder="Tu nombre" maxlength="30" style="margin-bottom:16px">
+    <label class="field-label" style="text-align:center;display:block;margin-bottom:10px">Elige tu avatar</label>
+    <div class="avatar-grid" id="avatar-grid"></div>
+    <button class="btn-primary" onclick="saveSetup()">¡Comenzar! 🔥</button>
+    <div class="auth-err" id="setup-err"></div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+
+  <!-- HOME -->
+  <div class="section active" id="sec-home">
+    <div class="container">
+      <div class="app-hdr">
+        <div class="app-logo">🔥 <span>UnaRacha</span></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="btn-notif-bell" onclick="openNotifPanel()" title="Notificaciones" style="position:relative">
+            🔔<span id="nav-notif-badge" class="nav-badge" style="top:-4px;right:-6px"></span>
+          </button>
+          <div class="pts-pill">⚡ <span id="hdr-pts">0</span></div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-family:'Syne',sans-serif;font-size:21px;font-weight:800;line-height:1.25" id="greeting-text">Buenos días 👋</div>
+        <div style="font-size:13px;color:var(--text-2);margin-top:3px" id="greeting-sub">¿Listo para mantener tus rachas?</div>
+      </div>
+      <div class="danger-banner" id="danger-banner">
+        <div class="danger-title">⚠️ Rachas en peligro hoy</div>
+        <div class="danger-list" id="danger-list"></div>
+      </div>
+      <div class="sec-label">Mis Rachas</div>
+      <div id="streaks-list"></div>
+      <button class="btn-add-streak" onclick="openAddStreak()">+ Nueva racha</button>
+      <div class="sec-footer">
+        <a href="https://ko-fi.com/jear1611" target="_blank" class="kofi-btn">☕ Apóyanos en Ko-fi</a>
+        <div class="footer-credit">por <strong>JEAR</strong> · <a href="https://www.tiktok.com/@un.rato.libre.con" target="_blank">@UnRatoLibreConIA</a> · v8.1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RANKING -->
+  <div class="section" id="sec-ranking">
+    <div class="container">
+      <div class="sec-hdr">
+        <div class="sec-hdr-title">🏆 Ranking Global</div>
+        <div class="sec-hdr-sub">Compite con hábitos similares</div>
+      </div>
+      <div class="rank-tabs">
+        <button class="rank-tab active" onclick="switchRankTab('streak',this)">🔥 Racha activa</button>
+        <button class="rank-tab" onclick="switchRankTab('points',this)">⚡ Puntos</button>
+      </div>
+      <div class="cat-filter" id="cat-filter-bar"></div>
+      <div id="rank-streak-list"></div>
+      <div id="rank-points-list" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- ESTADO (Mood + Stats) -->
+  <div class="section" id="sec-estado">
+    <div class="container">
+      <div class="sec-hdr">
+        <div class="sec-hdr-title">🌙 Mi Estado</div>
+        <div class="sec-hdr-sub">Humor diario y estadísticas</div>
+      </div>
+
+      <!-- Mood picker -->
+      <div class="sec-label">¿Cómo te sientes hoy?</div>
+      <div class="mood-picker">
+        <button class="mood-btn" id="mbtn-angry"   onclick="selectMood('angry',this)"><span class="mood-btn-emoji">😤</span>Enojado</button>
+        <button class="mood-btn" id="mbtn-neutral"  onclick="selectMood('neutral',this)"><span class="mood-btn-emoji">😐</span>Neutral</button>
+        <button class="mood-btn" id="mbtn-happy"   onclick="selectMood('happy',this)"><span class="mood-btn-emoji">😊</span>Contento</button>
+        <button class="mood-btn" id="mbtn-calm"    onclick="selectMood('calm',this)"><span class="mood-btn-emoji">😌</span>Tranquilo</button>
+      </div>
+      <textarea class="mood-today-note" id="mood-note" placeholder="Nota del día (opcional)..."></textarea>
+      <button class="btn-primary" onclick="saveMood()" style="margin-bottom:16px">Guardar estado 🌙</button>
+
+      <!-- Mood calendar -->
+      <div class="g-card">
+        <div class="g-card-inner cal-card">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" onclick="prevMoodMonth()">←</button>
+            <span class="cal-month-label" id="mood-cal-label">—</span>
+            <button class="cal-nav-btn" onclick="nextMoodMonth()">→</button>
+          </div>
+          <div class="cal-weekdays">
+            <span class="cal-wd">L</span><span class="cal-wd">M</span><span class="cal-wd">X</span>
+            <span class="cal-wd">J</span><span class="cal-wd">V</span><span class="cal-wd">S</span><span class="cal-wd">D</span>
+          </div>
+          <div class="cal-grid" id="mood-cal-grid"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--text-3)">
+            <span>😤 Enojado</span><span>😐 Neutral</span><span>😊 Contento</span><span>😌 Tranquilo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats section -->
+      <div class="sec-label" style="margin-top:4px">Estadísticas de rachas</div>
+      <div class="stats-row">
+        <div class="g-card stat-item"><div class="stat-val" id="stat-days">0</div><div class="stat-lbl">Días activo</div></div>
+        <div class="g-card stat-item"><div class="stat-val" id="stat-checkins">0</div><div class="stat-lbl">Check-ins</div></div>
+        <div class="g-card stat-item"><div class="stat-val" id="stat-best">0</div><div class="stat-lbl">Mejor racha</div></div>
+      </div>
+      <div class="g-card">
+        <div class="g-card-inner cal-card">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" onclick="prevMonth()">←</button>
+            <span class="cal-month-label" id="cal-month-label">—</span>
+            <button class="cal-nav-btn" onclick="nextMonth()">→</button>
+          </div>
+          <div class="cal-weekdays">
+            <span class="cal-wd">L</span><span class="cal-wd">M</span><span class="cal-wd">X</span>
+            <span class="cal-wd">J</span><span class="cal-wd">V</span><span class="cal-wd">S</span><span class="cal-wd">D</span>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div class="cal-legend">
+            <span class="cal-leg-label">Menos</span>
+            <span class="cal-leg" style="background:rgba(18,17,42,0.06)"></span>
+            <span class="cal-leg" style="background:rgba(200,98,42,0.20)"></span>
+            <span class="cal-leg" style="background:rgba(200,98,42,0.48)"></span>
+            <span class="cal-leg" style="background:var(--a)"></span>
+            <span class="cal-leg-label">Más</span>
+          </div>
+        </div>
+      </div>
+      <div class="sec-label">Rachas este mes</div>
+      <div class="g-card"><div class="g-card-inner" id="stats-per-streak"></div></div>
+    </div>
+  </div>
+
+
+  <!-- NOTIFICACIONES -->
+  <div class="section" id="sec-notificaciones">
+    <div class="container">
+      <div class="sec-hdr" style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="sec-hdr-title">🔔 Notificaciones</div>
+          <div class="sec-hdr-sub">Actividad reciente</div>
+        </div>
+        <button class="btn-ghost" style="width:auto;padding:8px 16px;margin:0;font-size:12px" onclick="markAllNotifsRead()">Marcar todo leído</button>
+      </div>
+      <div id="notif-list">
+        <div class="notif-empty">
+          <span style="font-size:40px;display:block;margin-bottom:10px">🔔</span>
+          Sin notificaciones por ahora.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOCIAL -->
+  <div class="section" id="sec-social">
+    <div class="container">
+      <div class="sec-hdr">
+        <div class="sec-hdr-title">👥 Comunidad</div>
+        <div class="sec-hdr-sub">Amigos, grupos y retos</div>
+      </div>
+      <div class="sec-tabs">
+        <button class="sec-tab active" onclick="switchSocialTab('buscar',this)">🔍 Buscar</button>
+        <button class="sec-tab" onclick="switchSocialTab('grupos',this)">👥 Grupos</button>
+        <button class="sec-tab" id="tab-retos" onclick="switchSocialTab('retos',this)">⚔️ Retos<span id="retos-badge" class="nav-badge" style="position:relative;top:-2px;right:auto;margin-left:4px"></span></button>
+      </div>
+
+      <div class="sec-panel active" id="panel-buscar">
+        <input class="search-input" id="user-search" type="text" placeholder="Buscar por @usuario..." oninput="searchUsers(this.value)">
+        <div id="user-results"></div>
+        <div class="sec-label" style="margin-top:12px">Mis felicitaciones</div>
+        <div class="g-card congrats-box">
+          <div class="congrats-num" id="my-congrats-count">—</div>
+          <div class="congrats-lbl">🎉 felicitaciones recibidas</div>
+        </div>
+      </div>
+
+      <div class="sec-panel" id="panel-grupos">
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <button class="btn-primary" style="padding:11px 16px" onclick="openModal('create-group-modal')">+ Crear grupo</button>
+          <button class="btn-ghost" style="padding:11px 16px;margin:0" onclick="openModal('join-group-modal')">Unirse con código</button>
+        </div>
+        <div id="my-groups-list"></div>
+      </div>
+
+      <div class="sec-panel" id="panel-retos">
+        <div id="challenges-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFIL -->
+  <div class="section" id="sec-perfil">
+    <div class="container">
+      <div class="sec-hdr" style="display:flex;justify-content:space-between;align-items:center">
+        <div class="sec-hdr-title">Mi Perfil</div>
+        <button class="btn-logout" onclick="doLogout()">Salir</button>
+      </div>
+      <div class="g-card">
+        <div class="g-card-inner" style="text-align:center;padding:24px">
+          <div class="profile-avatar-wrap">
+            <span id="prof-avatar" class="profile-avatar">🔥</span>
+            <div class="profile-frame-ring" id="prof-frame"></div>
+          </div>
+          <div class="profile-name" id="prof-name">---</div>
+          <div class="profile-user" id="prof-user">@---</div>
+          <div class="profile-title-badge" id="prof-title">Principiante</div>
+          <div class="profile-stats">
+            <div class="g-card stat-item"><div class="stat-val" id="prof-days">0</div><div class="stat-lbl">Días totales</div></div>
+            <div class="g-card stat-item"><div class="stat-val" id="prof-best">0</div><div class="stat-lbl">Mejor racha</div></div>
+            <div class="g-card stat-item"><div class="stat-val" id="prof-pts">0</div><div class="stat-lbl">Puntos</div></div>
+          </div>
+          <div style="font-size:13px;color:var(--text-2)">🎉 <span id="prof-congrats">—</span> felicitaciones</div>
+        </div>
+      </div>
+
+      <!-- Reliquias -->
+      <div class="sec-label" style="margin-top:4px">Reliquias</div>
+      <div class="reliquias-grid" id="reliquias-grid"></div>
+
+      <!-- Medallas clásicas -->
+      <div class="sec-label" style="margin-top:4px">Medallas de racha</div>
+      <div class="badges-grid" id="badges-grid"></div>
+
+      <!-- Tienda -->
+      <div class="sec-label" style="margin-top:4px">Tienda</div>
+      <div id="store-list"></div>
+
+      <div class="sec-footer">
+        <a href="https://ko-fi.com/jear1611" target="_blank" class="kofi-btn">☕ Apóyanos en Ko-fi</a>
+        <div class="footer-credit">por <strong>JEAR</strong> · <a href="https://www.tiktok.com/@un.rato.libre.con" target="_blank">@UnRatoLibreConIA</a> · v8.1</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- ═══ BOTTOM NAV ═══ -->
+<nav id="bottom-nav">
+  <button class="nav-item active" onclick="showSection('home',this)">
+    <span class="nav-icon">🏠</span><span>Inicio</span><div class="nav-pip"></div>
+  </button>
+  <button class="nav-item" onclick="showSection('ranking',this)">
+    <span class="nav-icon">🏆</span><span>Ranking</span><div class="nav-pip"></div>
+  </button>
+  <button class="nav-item" onclick="showSection('estado',this)">
+    <span class="nav-icon">🌙</span><span>Estado</span><div class="nav-pip"></div>
+  </button>
+  <button class="nav-item" id="nav-social" onclick="showSection('social',this)">
+    <span class="nav-icon">👥</span><span>Social</span><div class="nav-pip"></div>
+    <span id="nav-retos-badge" class="nav-badge"></span>
+  </button>
+  <button class="nav-item" onclick="showSection('perfil',this)">
+    <span class="nav-icon">👤</span><span>Perfil</span><div class="nav-pip"></div>
+  </button>
+</nav>
+
+<!-- ═══ NOTIF PANEL (drawer) ═══ -->
+<div id="notif-panel-overlay" onclick="closeNotifPanel()"></div>
+<div id="notif-panel">
+  <div class="notif-panel-inner">
+    <div class="notif-panel-hdr">
+      <div class="notif-panel-title">🔔 Notificaciones</div>
+      <button class="btn-close-notif" onclick="closeNotifPanel()">Cerrar ✕</button>
+    </div>
+    <div id="notif-list">
+      <div class="notif-empty"><span style="font-size:36px;display:block;margin-bottom:8px">🔔</span>Sin notificaciones aún.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+
+<!-- CONFIRM DELETE STREAK -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚠️ Eliminar racha</div>
+    <div class="confirm-streak-name" id="confirm-streak-name">—</div>
+    <div class="confirm-desc">Se eliminarán todos tus días de historial y esta racha desaparecerá para siempre.<br>Esta acción no se puede deshacer.</div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal('confirm-modal')">Cancelar</button>
+      <button class="btn-modal-danger" id="confirm-delete-btn" onclick="confirmDeleteStreak()">🗑️ Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIF DETAIL -->
+<div class="modal-overlay" id="notif-detail-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div id="notif-detail-content"></div>
+    <div class="modal-btns" style="margin-top:14px">
+      <button class="btn-modal-cancel" onclick="closeModal('notif-detail-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD STREAK -->
+<div class="modal-overlay" id="add-streak-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nueva Racha</div>
+    <label class="field-label">Mi meta es...</label>
+    <div class="type-selector">
+      <button class="type-card sel-hacer" id="type-hacer" onclick="selectType('hacer')">
+        <span class="type-card-emoji">💪</span>
+        <div class="type-card-lbl" style="color:var(--do)">Hacer</div>
+        <div class="type-card-sub">Construir un hábito</div>
+      </button>
+      <button class="type-card" id="type-dejar" onclick="selectType('dejar')">
+        <span class="type-card-emoji">🚫</span>
+        <div class="type-card-lbl" style="color:var(--stop)">Dejar</div>
+        <div class="type-card-sub">Eliminar un hábito</div>
+      </button>
+    </div>
+    <label class="field-label">Categoría</label>
+    <div class="cat-grid" id="cat-grid"></div>
+    <label class="field-label" style="margin-top:16px">Nombre del hábito</label>
+    <input class="field-input" id="ns-name" type="text" placeholder="Ej: Leer 20 min, No fumar...">
+    <label class="field-label">Ícono asignado</label>
+    <div class="icon-preview icon-preview-hacer" id="ns-icon-preview">
+      <div class="icon-preview-box" id="ns-icon-svg"></div>
+      <div class="icon-preview-text"><strong id="ns-icon-cat-name">Selecciona una categoría</strong>Se asigna según tu hábito.</div>
+    </div>
+    <input type="hidden" id="ns-type" value="hacer">
+    <input type="hidden" id="ns-cat" value="">
+    <div class="toggle-row">
+      <div class="toggle-lbl">🔒 Racha privada <span style="font-size:11px;color:var(--text-3);font-weight:400">(oculta del ranking)</span></div>
+      <label class="toggle"><input type="checkbox" id="ns-private"><span class="toggle-sl"></span></label>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal('add-streak-modal')">Cancelar</button>
+      <button class="btn-modal-ok" onclick="addStreak()">Crear racha</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHECK-IN -->
+<div class="modal-overlay" id="checkin-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="checkin-title">✅ Marcar hoy</div>
+    <div style="font-size:13px;color:var(--text-2);margin-bottom:14px" id="checkin-sub">¡Un día más sumado!</div>
+    <label class="field-label">Nota del día <span style="font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+    <textarea class="checkin-note" id="checkin-note" placeholder="¿Cómo te fue? ¿Algo que recordar?"></textarea>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal('checkin-modal')">Cancelar</button>
+      <button class="btn-modal-ok" onclick="confirmCheckIn()">¡Hecho! 🔥</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE -->
+<div class="modal-overlay" id="share-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📤 Compartir racha</div>
+    <div class="sec-tabs" style="margin-bottom:12px">
+      <button class="sec-tab active" id="stab-poster" onclick="switchShareTab('poster',this)">🖼️ Poster</button>
+      <button class="sec-tab" id="stab-sticker" onclick="switchShareTab('sticker',this)">✨ Sticker</button>
+    </div>
+    <div class="sec-panel active" id="share-panel-poster">
+      <div id="share-canvas-wrapper"><canvas id="share-canvas"></canvas></div>
+      <div class="share-actions" style="margin-top:10px">
+        <button class="btn-share btn-share-dl" onclick="downloadShareCard()">⬇ Descargar</button>
+        <button class="btn-share btn-share-copy" id="btn-native-share" onclick="nativeShare()" style="display:none">🔗 Compartir</button>
+      </div>
+    </div>
+    <div class="sec-panel" id="share-panel-sticker">
+      <p style="font-size:11px;color:var(--text-2);text-align:center;margin-bottom:10px">PNG transparente — pégalo en tus historias 📸</p>
+      <div style="display:flex;justify-content:center;margin-bottom:10px">
+        <div style="background:repeating-conic-gradient(#d8cfc4 0% 25%,#ece6de 0% 50%) 0 0/18px 18px;border-radius:18px;padding:14px;box-shadow:0 4px 18px rgba(44,26,8,0.18);display:inline-block">
+          <canvas id="sticker-canvas" style="display:block;border-radius:12px"></canvas>
+        </div>
+      </div>
+      <p id="sticker-status" style="font-size:11px;color:var(--text-2);text-align:center;min-height:16px;margin-bottom:8px"></p>
+      <div class="share-actions">
+        <button class="btn-share btn-share-dl" onclick="downloadSticker()">⬇ PNG</button>
+        <button class="btn-share btn-share-copy" onclick="copySticker()">📋 Copiar</button>
+      </div>
+    </div>
+    <div style="margin-top:12px"><button class="btn-modal-cancel" style="width:100%" onclick="closeModal('share-modal')">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- NOTES -->
+<div class="modal-overlay" id="notes-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="notes-title">📓 Notas</div>
+    <div id="notes-list" style="max-height:400px;overflow-y:auto"></div>
+    <div style="margin-top:14px"><button class="btn-modal-cancel" style="width:100%" onclick="closeModal('notes-modal')">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- PUBLIC PROFILE -->
+<div class="modal-overlay" id="pub-profile-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="pub-profile" id="pub-profile-content"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn-modal-ok" id="btn-send-congrats" onclick="sendCongrats()" style="flex:1">🎉 Felicitar</button>
+      <button class="btn-modal-cancel" id="btn-challenge" onclick="openChallengeModal()" style="flex:1">⚔️ Retar</button>
+    </div>
+    <div style="margin-top:10px"><button class="btn-modal-cancel" style="width:100%" onclick="closeModal('pub-profile-modal')">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- CHALLENGE MODAL -->
+<div class="modal-overlay" id="challenge-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚔️ Enviar Reto</div>
+    <p style="font-size:13px;color:var(--text-2);margin-bottom:14px">Retarás a <strong id="challenge-target"></strong>. Ambos verán el progreso del otro en tiempo real.</p>
+    <label class="field-label">Tu racha para el reto</label>
+    <select class="field-input" id="challenge-streak-sel"></select>
+    <!-- Stake / Apuesta -->
+    <div class="stake-row">
+      <div class="stake-icon">⚡</div>
+      <div class="stake-info">
+        <div class="stake-label">Apuesta de puntos</div>
+        <input class="stake-input" id="challenge-stake" type="number" placeholder="0" min="0" max="9999">
+      </div>
+      <div style="font-size:11px;color:var(--text-3);flex-shrink:0">disponibles:<br><strong id="stake-available" style="color:var(--gold)">0</strong></div>
+    </div>
+    <p style="font-size:11px;color:var(--text-3);margin-top:8px">El ganador se queda con el botín. Si no completan, los puntos se devuelven.</p>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal('challenge-modal')">Cancelar</button>
+      <button class="btn-modal-ok" onclick="sendChallenge()">⚔️ Enviar reto</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE GROUP -->
+<div class="modal-overlay" id="create-group-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">👥 Crear Grupo</div>
+    <label class="field-label">Nombre del grupo</label>
+    <input class="field-input" id="new-group-name" type="text" placeholder="Los Imparables" maxlength="30" style="margin-bottom:14px">
+    <label class="field-label">Emoji</label>
+    <div style="display:flex;gap:10px;align-items:center;margin:8px 0 4px">
+      <span id="group-emoji-sel" style="font-size:34px;cursor:pointer" onclick="cycleGroupEmoji()">🔥</span>
+      <span style="font-size:12px;color:var(--text-2)">Toca para cambiar</span>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal('create-group-modal')">Cancelar</button>
+      <button class="btn-modal-ok" onclick="createGroup()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- JOIN GROUP -->
+<div class="modal-overlay" id="join-group-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔑 Unirse a Grupo</div>
+    <p style="font-size:13px;color:var(--text-2);margin-bottom:16px">Ingresa el código de 6 letras del grupo.</p>
+    <label class="field-label">Código de invitación</label>
+    <input class="field-input" id="join-group-code" type="text" placeholder="XXXXXX" maxlength="6" style="text-align:center;font-size:24px;letter-spacing:6px;font-family:'Syne',sans-serif;font-weight:800;text-transform:uppercase;margin-bottom:4px">
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal('join-group-modal')">Cancelar</button>
+      <button class="btn-modal-ok" onclick="joinGroup()">Unirse</button>
+    </div>
+  </div>
+</div>
+
+<!-- GROUP DETAIL -->
+<div class="modal-overlay" id="group-detail-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="group-detail-title">Grupo</div>
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--text-2);margin-bottom:6px">Código (toca para copiar)</div>
+      <div class="invite-code" id="group-detail-code" onclick="copyGroupCode()"></div>
+    </div>
+    <div class="sec-label">Ranking del grupo</div>
+    <div id="group-detail-ranking" style="max-height:320px;overflow-y:auto"></div>
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="btn-modal-cancel" style="flex:1" onclick="closeModal('group-detail-modal')">Cerrar</button>
+      <button class="btn-decline" style="flex:1;padding:13px" onclick="leaveGroup()">Salir del grupo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOOD DAY DETAIL -->
+<div class="modal-overlay" id="mood-day-modal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="mood-day-title">Estado del día</div>
+    <div id="mood-day-content"></div>
+    <div style="margin-top:14px"><button class="btn-modal-cancel" style="width:100%" onclick="closeModal('mood-day-modal')">Cerrar</button></div>
+  </div>
+</div>
+
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect,
+  getRedirectResult, GoogleAuthProvider, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc,
+  collection, query, orderBy, limit, where, addDoc, serverTimestamp,
+  increment, onSnapshot, arrayUnion, arrayRemove, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyD94roimEVFhX8s71GWMeT0Ne5zWnCo5HI",
+  authDomain:        "unaracha-7b347.firebaseapp.com",
+  projectId:         "unaracha-7b347",
+  storageBucket:     "unaracha-7b347.firebasestorage.app",
+  messagingSenderId: "159176528431",
+  appId:             "1:159176528431:web:1322a6adf5a48210b8ecda",
+  measurementId:     "G-2TR1NMN4HK"
+};
+
+let app, auth, db;
+let _firebaseOk = false;
+try {
+  app  = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db   = getFirestore(app);
+  _firebaseOk = true;
+} catch (e) {
+  console.error('[Firebase] Init error:', e);
+  // Mostrar login aunque Firebase no esté disponible
+  setTimeout(() => {
+    const el = document.getElementById('auth');
+    if (el) el.classList.remove('hidden');
+  }, 200);
+}
+
+// Si Firebase no cargó, detener el módulo aquí
+// (evita "Script error" por llamar funciones con auth=undefined)
+if (!_firebaseOk) {
+  // Exponer fs vacío para que el código principal no explote
+  window.fs = {};
+  window.fbSignInGoogle = () => Promise.reject(new Error('Firebase no disponible'));
+  window.fbSignInEmail  = () => Promise.reject(new Error('Firebase no disponible'));
+  window.fbRegister     = () => Promise.reject(new Error('Firebase no disponible'));
+  // Habilitar modo invitado automáticamente como fallback
+  if (!localStorage.getItem('ur_mode')) localStorage.setItem('ur_mode', 'guest');
+  console.warn('Firebase init failed — continuing in guest/offline mode');
+}
+
+const provider = new GoogleAuthProvider();
+let _unsubCongrats = null, _unsubChallenges = null;
+
+/* ─── REDIRECT GUARD ───────────────────────────────────────────
+   Safari/mobile: getRedirectResult devuelve el usuario después
+   del redirect de Google. Lo procesamos sin bloquear nada. */
+
+if (_firebaseOk) {
+// Flag para evitar que onAuthStateChanged() muestre auth
+// mientras getRedirectResult aún puede traer un usuario.
+let _redirectProcessing = true;
+setTimeout(() => { _redirectProcessing = false; }, 3000); // máx 3s de espera
+
+getRedirectResult(auth)
+  .then(r => {
+    if (r?.user) {
+      // El redirect trajo usuario — initSession lo maneja
+      console.log('[Auth] Redirect OK:', r.user.uid);
+      // onAuthStateChanged lo recibirá automáticamente
+    }
+  })
+  .catch(e => console.warn('[Auth] redirect result:', e.message))
+  .finally(() => {
+    _redirectProcessing = false;
+  });
+}  // end if (_firebaseOk)
+
+/* ─── FIRESTORE API ──────────────────────────────────────────── */
+window.fs = {
+  /* Profile */
+  saveProfile: (uid, d) => setDoc(doc(db,'users',uid,'profile','data'), d, { merge: true }),
+  getProfile:  async uid => {
+    const s = await getDoc(doc(db,'users',uid,'profile','data'));
+    return s.exists() ? s.data() : null;
+  },
+  /* Unique username check */
+  isUsernameTaken: async uname => {
+    const q = query(collection(db,'usernames'), where('username','==',uname.toLowerCase()));
+    const s = await getDocs(q);
+    return !s.empty;
+  },
+  claimUsername: (uid, uname) =>
+    setDoc(doc(db,'usernames',uid), { username: uname.toLowerCase(), uid }),
+
+  /* Streaks */
+  saveStreaks: (uid, list) => setDoc(doc(db,'users',uid,'streaks','data'), { list }, { merge: true }),
+  getStreaks:  async uid => {
+    const s = await getDoc(doc(db,'users',uid,'streaks','data'));
+    return s.exists() ? (s.data().list || []) : [];
+  },
+
+  /* Leaderboard */
+  updateLeaderboard: (uid, data) => setDoc(doc(db,'leaderboard','streak','entries',uid), data, { merge: true }),
+  getLeaderboard: async (type='streak') => {
+    const s = await getDocs(query(collection(db,'leaderboard',type,'entries'), orderBy('value','desc'), limit(50)));
+    return s.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+
+  /* Congrats */
+  sendCongrats: async (fromUid, toUid, fromName) => {
+    const today = new Date().toISOString().slice(0,10);
+    const dailyRef = doc(db,'users',fromUid,'daily_congrats',toUid);
+    const snap = await getDoc(dailyRef);
+    if (snap.exists() && snap.data().date === today)
+      throw Object.assign(new Error('Ya felicitaste hoy'), { code:'already-sent' });
+    await Promise.all([
+      setDoc(doc(db,'congrats',toUid), { count: increment(1), lastFromUid: fromUid, lastFromName: fromName, updatedAt: serverTimestamp() }, { merge: true }),
+      setDoc(dailyRef, { date: today, sentAt: serverTimestamp() })
+    ]);
+  },
+  subscribeCongrats: (uid, cb) => {
+    if (_unsubCongrats) _unsubCongrats();
+    _unsubCongrats = onSnapshot(doc(db,'congrats',uid), s => cb(s.exists() ? (s.data().count||0) : 0));
+  },
+
+  /* Groups */
+  createGroup: async (uid, name, emoji, userProfile) => {
+    const code = Math.random().toString(36).slice(2,8).toUpperCase();
+    const ref = doc(collection(db,'groups'));
+    await setDoc(ref, { name, emoji, code, createdBy: uid, createdAt: serverTimestamp(), memberCount: 1 });
+    await setDoc(doc(db,'groups',ref.id,'members',uid), {
+      uid, username: userProfile.username, displayName: userProfile.displayName,
+      avatar: userProfile.avatar, bestStreak: userProfile.bestStreak || 0,
+      points: userProfile.points || 0, joinedAt: serverTimestamp()
+    });
+    return { id: ref.id, code };
+  },
+  findGroupByCode: async code => {
+    const s = await getDocs(query(collection(db,'groups'), where('code','==',code), limit(1)));
+    return s.empty ? null : { id: s.docs[0].id, ...s.docs[0].data() };
+  },
+  joinGroup: async (groupId, uid, userProfile) => {
+    await setDoc(doc(db,'groups',groupId,'members',uid), {
+      uid, username: userProfile.username, displayName: userProfile.displayName,
+      avatar: userProfile.avatar, bestStreak: userProfile.bestStreak || 0,
+      points: userProfile.points || 0, joinedAt: serverTimestamp()
+    });
+    await updateDoc(doc(db,'groups',groupId), { memberCount: increment(1) });
+  },
+  getUserGroups: async uid => {
+    const s = await getDocs(query(collection(db,'groups'), limit(100)));
+    const all = s.docs.map(d=>({id:d.id,...d.data()}));
+    const myGroups = [];
+    for (const g of all) {
+      const mSnap = await getDoc(doc(db,'groups',g.id,'members',uid));
+      if (mSnap.exists()) myGroups.push(g);
+    }
+    return myGroups;
+  },
+  getGroupMembers: async groupId => {
+    const s = await getDocs(collection(db,'groups',groupId,'members'));
+    return s.docs.map(d=>d.data());
+  },
+  leaveGroup: async (groupId, uid) => {
+    await deleteDoc(doc(db,'groups',groupId,'members',uid));
+    await updateDoc(doc(db,'groups',groupId), { memberCount: increment(-1) });
+  },
+
+  /* Challenges with Stakes */
+  sendChallenge: async (fromUid, toUid, fromProfile, toUsername, streakName, fromDays, stake) => {
+    // Deduct stake from sender immediately
+    if (stake > 0) {
+      await updateDoc(doc(db,'users',fromUid,'profile','data'), { points: increment(-stake) });
+    }
+    const ref = await addDoc(collection(db,'challenges'), {
+      fromUid, toUid,
+      fromUsername: fromProfile.username, fromName: fromProfile.displayName, fromAvatar: fromProfile.avatar,
+      toUsername, streakName,
+      fromDays, toDays: 0,
+      stake, pot: stake,          // stake = points wagered; pot = total prize pool
+      status: 'pending',
+      createdAt: serverTimestamp(), acceptedAt: null
+    });
+    await setDoc(doc(db,'notifications',toUid,'items',ref.id), {
+      type: 'challenge_request', challengeId: ref.id,
+      fromUid, fromName: fromProfile.displayName, fromAvatar: fromProfile.avatar,
+      streakName, stake, read: false, createdAt: serverTimestamp()
+    });
+    return ref.id;
+  },
+  acceptChallenge: async (challengeId, toUid, currentDays, toProfile, challengeData) => {
+    const stake = challengeData.stake || 0;
+    if (stake > 0) {
+      await updateDoc(doc(db,'users',toUid,'profile','data'), { points: increment(-stake) });
+    }
+    await updateDoc(doc(db,'challenges',challengeId), {
+      status: 'active', toDays: currentDays,
+      pot: (challengeData.pot || 0) + stake,
+      acceptedAt: serverTimestamp()
+    });
+    try {
+      await setDoc(doc(db,'notifications',toUid,'items',challengeId), { read: true }, { merge: true });
+    } catch {}
+  },
+  rejectChallenge: async (challengeId, toUid, challengeData) => {
+    // Refund sender if pending
+    const stake = challengeData.stake || 0;
+    if (stake > 0 && challengeData.fromUid) {
+      await updateDoc(doc(db,'users',challengeData.fromUid,'profile','data'), { points: increment(stake) });
+    }
+    await updateDoc(doc(db,'challenges',challengeId), { status: 'rejected' });
+    try { await setDoc(doc(db,'notifications',toUid,'items',challengeId), { read: true }, { merge: true }); } catch {}
+  },
+  resolveChallenge: async (challengeId, winnerUid, loserUid, pot) => {
+    // Winner takes the pot
+    const batch = writeBatch(db);
+    batch.update(doc(db,'challenges',challengeId), { status: 'completed', winner: winnerUid, resolvedAt: serverTimestamp() });
+    if (pot > 0) {
+      batch.update(doc(db,'users',winnerUid,'profile','data'), { points: increment(pot) });
+    }
+    await batch.commit();
+  },
+  subscribeChallenges: (uid, cb) => {
+    if (_unsubChallenges) _unsubChallenges();
+    let fromList = [], toList = [];
+    const merge = () => {
+      const seen = new Set();
+      const combined = [...fromList, ...toList].filter(c => { if(seen.has(c.id)) return false; seen.add(c.id); return true; });
+      combined.sort((a,b) => (b.createdAt?.toMillis?.()??0) - (a.createdAt?.toMillis?.()??0));
+      cb(combined);
+    };
+    const q1 = query(collection(db,'challenges'), where('fromUid','==',uid), where('status','in',['pending','active']), limit(20));
+    const q2 = query(collection(db,'challenges'), where('toUid','==',uid),   where('status','in',['pending','active']), limit(20));
+    const u1 = onSnapshot(q1, s => { fromList = s.docs.map(d=>({id:d.id,...d.data()})); merge(); }, e => console.warn('[retos]',e.message));
+    const u2 = onSnapshot(q2, s => { toList   = s.docs.map(d=>({id:d.id,...d.data()})); merge(); }, e => console.warn('[retos]',e.message));
+    _unsubChallenges = () => { u1(); u2(); };
+  },
+
+  /* Mood / Emotion Calendar */
+  saveMood: (uid, dateKey, mood, note) =>
+    setDoc(doc(db,'moods',uid,'days',dateKey), { mood, note, savedAt: serverTimestamp() }),
+  getMoods: async uid => {
+    const s = await getDocs(collection(db,'moods',uid,'days'));
+    const map = {};
+    s.docs.forEach(d => { map[d.id] = d.data(); });
+    return map;
+  },
+
+  /* Reliquias */
+  grantReliquia: async (uid, reliquiaId) => {
+    const serial = `UR-${reliquiaId.toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+    await setDoc(doc(db,'users',uid,'reliquias',reliquiaId), {
+      id: reliquiaId, serial, grantedAt: serverTimestamp()
+    });
+    return serial;
+  },
+  getReliquias: async uid => {
+    const s = await getDocs(collection(db,'users',uid,'reliquias'));
+    const map = {};
+    s.docs.forEach(d => { map[d.id] = d.data(); });
+    return map;
+  },
+
+  /* User search */
+  searchUsers: async q => {
+    const s = await getDocs(query(collection(db,'usernames'), where('username','>=',q.toLowerCase()), where('username','<=',q.toLowerCase()+'\uf8ff'), limit(10)));
+    return s.docs.map(d=>d.data());
+  },
+
+  signOut: () => signOut(auth),
+
+  /* Notifications */
+  subscribeNotifications: (uid, cb) => {
+    const q = collection(db,'notifications',uid,'items');
+    return onSnapshot(q, snap => {
+      cb(snap.docs.map(d => ({id:d.id,...d.data()})));
+    }, () => {});
+  },
+  markNotifRead: (uid, id) =>
+    setDoc(doc(db,'notifications',uid,'items',id), {read:true}, {merge:true}),
+  markAllNotifsRead: async uid => {
+    const snap = await getDocs(collection(db,'notifications',uid,'items'));
+    const b = writeBatch(db);
+    snap.docs.forEach(d => b.update(d.ref, {read:true}));
+    return b.commit();
+  },
+  sendNotification: (toUid, data) =>
+    addDoc(collection(db,'notifications',toUid,'items'), {
+      ...data, read:false, createdAt: serverTimestamp()
+    }),
+};
+
+window.fbSignInGoogle = () => {
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))
+    return signInWithRedirect(auth, provider);
+  return signInWithPopup(auth, provider).catch(() => signInWithRedirect(auth, provider));
+};
+window.fbSignInEmail  = (e,p) => signInWithEmailAndPassword(auth,e,p);
+window.fbRegister     = (e,p) => createUserWithEmailAndPassword(auth,e,p);
+
+/* ─── initSession ─────────────────────────────────────────────── */
+async function initSession(user) {
+  window._fbUser = user;
+  try {
+    const profPromise = window.fs.getProfile(user.uid);
+    const prof = await Promise.race([profPromise, new Promise((_,r) => setTimeout(()=>r(new Error('TIMEOUT')),8000))]);
+
+    if (!prof || !prof.username) {
+      document.getElementById('auth').classList.add('hidden');
+      document.getElementById('setup-overlay').classList.add('show');
+      return;
+    }
+
+    window.userProfile = prof;
+    applyTheme(prof.theme || 'default');
+    applyFrame(prof.frame || 'none');
+
+    try {
+      const saved = await window.fs.getStreaks(user.uid);
+      if (saved.length > 0) { window.streaks = saved; saveLocal(); }
+    } catch {}
+
+    /* Load mood data */
+    try { window.moodData = await window.fs.getMoods(user.uid); } catch { window.moodData = {}; }
+    /* Load reliquias */
+    try { window.myReliquias = await window.fs.getReliquias(user.uid); } catch { window.myReliquias = {}; }
+
+    autoResetStreaks();
+    showApp();
+    render();
+
+    if (!window._subsActive) {
+      window._subsActive = true;
+      window.fs.subscribeCongrats(user.uid, count => {
+        ['my-congrats-count','prof-congrats'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = count.toLocaleString(); });
+      });
+      window.fs.subscribeChallenges(user.uid, challenges => {
+        window._myChallenges = challenges;
+        const pending = challenges.filter(c => c.status==='pending' && c.toUid===user.uid).length;
+        updateChallengesBadge(pending);
+        if (document.getElementById('panel-retos')?.classList.contains('active')) renderChallenges(challenges);
+      });
+      // Notificaciones en tiempo real
+      subscribeNotifications(user.uid);
+    }
+  } catch (err) {
+    console.error('[UnaRacha] initSession:', err);
+    const el = document.getElementById('auth-err');
+    if (el) el.textContent = err.message === 'TIMEOUT' ? 'Conexión lenta. Verifica tu internet.' : 'Error al iniciar sesión.';
+    window._fbUser = null; window._subsActive = false;
+    showAuth();
+  }
+}
+
+if (_firebaseOk) {
+/* ─── onAuthStateChanged ───────────────────────────────────────── */
+
+onAuthStateChanged(auth, async user => {
+  if (localStorage.getItem('ur_mode') === 'guest') return;
+  if (user) {
+    await initSession(user);
+  } else {
+    // Sin usuario: esperamos brevemente por si getRedirectResult
+    // aún está procesando un login con Google redirect (Safari/móvil).
+    // Máximo 3 segundos, luego mostramos login de todas formas.
+    window._fbUser = null; window._subsActive = false;
+    if (_unsubCongrats)   { _unsubCongrats();   _unsubCongrats   = null; }
+    if (_unsubChallenges) { _unsubChallenges(); _unsubChallenges = null; }
+
+    if (_redirectProcessing) {
+      // Esperar a que termine el redirect, luego mostrar auth si nadie inició sesión
+      const waitForRedirect = setInterval(() => {
+        if (!_redirectProcessing) {
+          clearInterval(waitForRedirect);
+          if (!window._fbUser) {
+            if (typeof showAuth === 'function') showAuth();
+          }
+        }
+      }, 100);
+    } else {
+      showAuth();
+    }
+  }
+});
+}
+</script>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   UNARACHA v8.1 — Main App Logic
+   Liquid Glass · Mood Calendar · Stakes · Reliquias
+══════════════════════════════════════════════════════════════ */
+
+/* ─── CONSTANTS ───────────────────────────────────────────── */
+const AVATARS = ['🔥','⚡','🌊','🌿','💎','🦁','🐉','⭐','🌸','🎯','🏔️','🌙','🦋','🐺','🎭','🦅'];
+const EMOJIS_GRUP = ['🔥','⚡','🌊','💎','🏆','👥','🌿','🦁','🎯','🌙','🦅','🎭'];
+let _groupEmojiIdx = 0;
+
+const CAT_SVG = {
+  ejercicio:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+  aprendizaje: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  meditacion:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>`,
+  nutricion:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+  finanzas:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`,
+  creatividad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+  sueno:       `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  social:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  tabaco:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
+  alcohol:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8M12 11v11M20 2H4l2 11h12l2-11z"/></svg>`,
+  pantallas:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`,
+  gastos:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`,
+  negatividad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.5"/><line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.5"/></svg>`,
+  otro_hacer:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+  otro_dejar:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
+};
+
+const CATEGORIES = {
+  hacer: [
+    {id:'ejercicio', name:'Ejercicio'}, {id:'aprendizaje', name:'Aprendizaje'},
+    {id:'meditacion', name:'Meditación'}, {id:'nutricion', name:'Nutrición'},
+    {id:'finanzas', name:'Finanzas'}, {id:'creatividad', name:'Creatividad'},
+    {id:'sueno', name:'Sueño'}, {id:'social', name:'Social'}, {id:'otro_hacer', name:'Otro'},
+  ],
+  dejar: [
+    {id:'tabaco', name:'Tabaco'}, {id:'alcohol', name:'Alcohol'},
+    {id:'pantallas', name:'Pantallas'}, {id:'gastos', name:'Gastos'},
+    {id:'negatividad', name:'Negatividad'}, {id:'otro_dejar', name:'Otro'},
+  ]
+};
+
+const MILESTONES = [7,21,30,60,100,365];
+const TITLES = [
+  [0,'Principiante'],[7,'Iniciado'],[21,'Constante'],[30,'Disciplinado'],
+  [60,'Veterano'],[100,'Maestro'],[365,'Leyenda']
+];
+const POINTS_PER_DAY = 10;
+
+const SPLASH_QUOTES = [
+  ['Un día a la vez,','<em>una racha de por vida.</em>'],
+  ['La constancia es el','<em>lenguaje del éxito.</em>'],
+  ['Tu futuro se construye','<em>con lo que haces hoy.</em>'],
+  ['Cada check-in','<em>escribe tu historia.</em>'],
+  ['El hábito supera','<em>al talento siempre.</em>'],
+];
+
+/* ─── RELIQUIAS DEFINITIONS ───────────────────────────────── */
+const RELIQUIAS_DEF = [
+  { id:'llama_eterna',  name:'Llama Eterna',     req: days => days >= 7,   reqText:'7 días de racha',   tier:'bronce',   desc:'Tu primer destello de constancia.' },
+  { id:'cristal_21',    name:'Cristal de Tres',   req: days => days >= 21,  reqText:'21 días de racha',  tier:'plata',    desc:'Hábito cristalizado en tu ADN.' },
+  { id:'sol_naciente',  name:'Sol Naciente',      req: days => days >= 30,  reqText:'30 días continuos', tier:'oro',      desc:'Un mes entero de dedicación.' },
+  { id:'aguila_dorada', name:'Águila Dorada',     req: days => days >= 60,  reqText:'60 días de racha',  tier:'oro',      desc:'Vuelas más alto que ayer.' },
+  { id:'centurion',     name:'Centurión',         req: days => days >= 100, reqText:'100 días de racha', tier:'legendario',desc:'100 días. Eres imparable.' },
+  { id:'reliquia_365',  name:'Guardián del Año',  req: days => days >= 365, reqText:'365 días de racha', tier:'legendario',desc:'Un año completo. Eres una leyenda.' },
+];
+
+const RELIQUIA_COLORS = {
+  bronce:    { a:'#C8814A', b:'#A0603A', ring:'rgba(200,129,74,0.55)', shine:'rgba(255,200,160,0.35)' },
+  plata:     { a:'#A0B4C8', b:'#7090A8', ring:'rgba(160,180,200,0.55)', shine:'rgba(220,235,255,0.35)' },
+  oro:       { a:'#C9953A', b:'#A07020', ring:'rgba(201,149,58,0.70)', shine:'rgba(255,240,160,0.45)' },
+  legendario:{ a:'#E8893E', b:'#C8622A', ring:'rgba(232,137,62,0.80)', shine:'rgba(255,220,180,0.55)' },
+};
+
+/* ─── STATE ───────────────────────────────────────────────── */
+window.streaks = JSON.parse(localStorage.getItem('ur_streaks') || '[]');
+window.userProfile = JSON.parse(localStorage.getItem('ur_profile') || 'null') || {
+  username:'', displayName:'', avatar:'🔥', points:0, totalDays:0, bestStreak:0,
+  theme:'default', frame:'none', title:'Principiante', owned:[], equippedTheme:'default', equippedFrame:'none'
+};
+window.moodData = {};
+window.myReliquias = {};
+window._myChallenges = [];
+window._fbUser = null;
+window._subsActive = false;
+
+let _addType = 'hacer', _addCat = '';
+let _checkinIdx = -1, _shareIdx2 = -1;
+let _calYear, _calMonth, _moodCalYear, _moodCalMonth;
+let _rankTab = 'streak', _catFilter = '';
+let _currentGroupId = null, _currentGroupCode = '';
+let _challengeTargetUser = null;
+let _authMode = 'login';
+let _socialTab = 'buscar';
+
+const now = new Date();
+_calYear = now.getFullYear(); _calMonth = now.getMonth();
+_moodCalYear = now.getFullYear(); _moodCalMonth = now.getMonth();
+
+/* ─── UTILS ───────────────────────────────────────────────── */
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const todayKey = () => new Date().toISOString().slice(0,10);
+const checkedToday = s => (s.history||[]).includes(todayKey());
+function saveLocal() {
+  localStorage.setItem('ur_streaks', JSON.stringify(window.streaks));
+  localStorage.setItem('ur_profile', JSON.stringify(window.userProfile));
+}
+function saveToFirestore() {
+  const uid = window._fbUser?.uid;
+  if (!uid) return;
+  window.fs.saveStreaks(uid, window.streaks).catch(()=>{});
+  window.fs.updateLeaderboard(uid, {
+    uid, username: window.userProfile.username, displayName: window.userProfile.displayName,
+    avatar: window.userProfile.avatar, value: Math.max(...window.streaks.map(s=>s.currentStreak||0), 0),
+    points: window.userProfile.points || 0, updatedAt: Date.now()
+  }).catch(()=>{});
+}
+function catInfo(id) {
+  const all = [...CATEGORIES.hacer, ...CATEGORIES.dejar];
+  return all.find(c=>c.id===id) || { id, name: id };
+}
+function getTitle(days) {
+  let t = TITLES[0][1];
+  for (const [d,n] of TITLES) { if (days>=d) t=n; }
+  return t;
+}
+
+/* ─── SPLASH ──────────────────────────────────────────────── */
+/* ─── Init calendario unificado ─────────── */
+function initUnifiedCal() {
+  _unifiedCalYear  = new Date().getFullYear();
+  _unifiedCalMonth = new Date().getMonth();
+  _unifiedCalMode  = 'mood';
+}
+
+(function initSplash() {
+  const q = SPLASH_QUOTES[Math.floor(Math.random()*SPLASH_QUOTES.length)];
+  const el = document.getElementById('splash-quote');
+  if (el) el.innerHTML = q[0]+' '+q[1];
+  setTimeout(() => {
+    document.getElementById('splash')?.classList.add('out');
+    setTimeout(()=>{ document.getElementById('splash')?.remove(); }, 600);
+  }, 1800);
+
+  // ── FAILSAFE ────────────────────────────────────────────────────
+  // Si después de 4 segundos ni la app ni el auth están visibles
+  // (Firebase lento, error de red, modo file://, etc.) → forzar login.
+  setTimeout(() => {
+    const authVisible = !document.getElementById('auth')?.classList.contains('hidden');
+    const appVisible  = document.getElementById('app')?.classList.contains('show');
+    const isGuest     = localStorage.getItem('ur_mode') === 'guest';
+    if (!authVisible && !appVisible && !isGuest) {
+      console.warn('[UnaRacha] Failsafe: forzando pantalla de login');
+      if (typeof showAuth === 'function') showAuth();
+    }
+  }, 3000);
+})();
+
+/* ─── AUTH UI ─────────────────────────────────────────────── */
+function showAuth() {
+  document.getElementById('auth').classList.remove('hidden');
+  document.getElementById('app').classList.remove('show','visible');
+  document.getElementById('bottom-nav').classList.remove('show');
+}
+function showApp() {
+  document.getElementById('auth').classList.add('hidden');
+  document.getElementById('setup-overlay').classList.remove('show');
+  const appEl = document.getElementById('app');
+  appEl.classList.add('show');
+  document.getElementById('bottom-nav').classList.add('show');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>appEl.classList.add('visible')));
+}
+function switchAuthTab(mode, btn) {
+  _authMode = mode;
+  document.querySelectorAll('.auth-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('btn-auth-action').textContent = mode==='login' ? 'Iniciar sesión' : 'Crear cuenta';
+  document.getElementById('auth-err').textContent = '';
+}
+async function doGoogle() {
+  document.getElementById('auth-err').textContent = '';
+  try { await window.fbSignInGoogle(); }
+  catch(e) { document.getElementById('auth-err').textContent = e.message; }
+}
+async function doEmail() {
+  const e = document.getElementById('auth-email').value.trim();
+  const p = document.getElementById('auth-pass').value;
+  if (!e||!p) { document.getElementById('auth-err').textContent = 'Completa todos los campos.'; return; }
+  try {
+    if (_authMode==='login') await window.fbSignInEmail(e,p);
+    else await window.fbRegister(e,p);
+  } catch(err) { document.getElementById('auth-err').textContent = err.message; }
+}
+function enterAsGuest() {
+  localStorage.setItem('ur_mode','guest');
+  autoResetStreaks();
+  showApp(); render();
+}
+function doLogout() {
+  localStorage.removeItem('ur_mode');
+  window._fbUser=null; window._subsActive=false;
+  window.streaks=[]; window.userProfile={ username:'',displayName:'',avatar:'🔥',points:0,totalDays:0,bestStreak:0,theme:'default',frame:'none',title:'Principiante',owned:[],equippedTheme:'default',equippedFrame:'none' };
+  applyTheme('default');
+  saveLocal();
+  showAuth();
+  window.fs?.signOut?.();
+}
+
+/* ─── SETUP ───────────────────────────────────────────────── */
+(function initSetup() {
+  const grid = document.getElementById('avatar-grid');
+  if (!grid) return;
+  grid.innerHTML = AVATARS.map((a,i)=>`<button class="avatar-opt${i===0?' sel':''}" onclick="selectAvatar(this,'${a}')">${a}</button>`).join('');
+})();
+let _setupAvatar = AVATARS[0];
+function selectAvatar(btn, av) {
+  document.querySelectorAll('.avatar-opt').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  _setupAvatar = av;
+}
+async function saveSetup() {
+  const uname = document.getElementById('setup-username').value.trim().replace(/\s/g,'').toLowerCase();
+  const dname = document.getElementById('setup-displayname').value.trim();
+  const errEl = document.getElementById('setup-err');
+  errEl.textContent = '';
+  if (!uname || uname.length < 3) { errEl.textContent = 'Mínimo 3 caracteres.'; return; }
+  if (!dname) { errEl.textContent = 'Ingresa tu nombre.'; return; }
+  try {
+    if (window.fs && window._fbUser) {
+      const taken = await window.fs.isUsernameTaken(uname);
+      if (taken) { errEl.textContent = '@'+uname+' no está disponible.'; return; }
+    }
+    const uid = window._fbUser?.uid;
+    const prof = {
+      uid: uid||'guest', username: uname, displayName: dname, avatar: _setupAvatar,
+      points:0, totalDays:0, bestStreak:0, theme:'default', frame:'none',
+      title:'Principiante', owned:[], equippedTheme:'default', equippedFrame:'none'
+    };
+    window.userProfile = prof;
+    saveLocal();
+    if (uid) {
+      await window.fs.saveProfile(uid, prof);
+      await window.fs.claimUsername(uid, uname);
+    }
+    showApp(); render();
+  } catch(e) { errEl.textContent = e.message; }
+}
+
+/* ─── THEME / FRAME ───────────────────────────────────────── */
+function applyTheme(t) {
+  const themes = {
+    default: { a:'#C8622A', b:'#E8893E' },
+    arctic:  { a:'#2A5FA8', b:'#4A8FD8' },
+    nature:  { a:'#2A7A4E', b:'#4AAA6E' },
+    galaxy:  { a:'#5A2AA8', b:'#8A5AE8' },
+    rose:    { a:'#A82A4E', b:'#D85A7E' },
+  };
+  const col = themes[t] || themes.default;
+  document.documentElement.style.setProperty('--a', col.a);
+  document.documentElement.style.setProperty('--a-b', col.b);
+  document.documentElement.style.setProperty('--a-glow', col.a + '55');
+  document.documentElement.style.setProperty('--a-pale', col.a + '22');
+}
+function applyFrame(f) {
+  const el = document.getElementById('prof-frame');
+  if (!el) return;
+  el.className = 'profile-frame-ring';
+  if (f === 'flame')   el.classList.add('frame-fire');
+  if (f === 'diamond') el.classList.add('frame-diamond');
+}
+function autoResetStreaks() {
+  const today = todayKey();
+  let changed = false;
+  for (const s of window.streaks) {
+    if (!s.startDate) s.startDate = today;
+    if (s.brokenAt) { s.currentStreak = 0; delete s.brokenAt; }
+    const hist = s.history || [];
+    if (hist.length === 0) continue;
+    const last = hist[hist.length-1];
+    const diff = daysDiff(last, today);
+    if (diff > 1 && s.currentStreak > 0) {
+      // Auto-use shield if equipped
+      if ((s.shields||0) > 0) { s.shields--; changed = true; }
+      else { s.currentStreak = 0; changed = true; }
+    }
+  }
+  if (changed) { saveLocal(); saveToFirestore(); }
+}
+function daysDiff(a, b) {
+  return Math.round((new Date(b) - new Date(a)) / 86400000);
+}
+
+/* ─── NAVIGATION ──────────────────────────────────────────── */
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id)?.classList.add('active');
+  btn?.classList.add('active');
+  if (id === 'ranking') loadRanking();
+  if (id === 'perfil')  { renderProfile(); renderReliquias(); }
+  if (id === 'social')  renderSocialSection();
+  if (id === 'estado')  { renderUnifiedCal(); renderStatsSection(); }
+}
+function switchSocialTab(tab, btn) {
+  document.querySelectorAll('#sec-social .sec-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#sec-social .sec-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+tab)?.classList.add('active');
+  _socialTab = tab;
+  if (tab === 'grupos')  loadGroups();
+  if (tab === 'retos')   renderChallenges(window._myChallenges);
+}
+
+/* ─── RENDER HOME ─────────────────────────────────────────── */
+function render() {
+  renderGreeting();
+  renderStreaksList();
+  renderDangerBanner();
+  updateHeaderPts();
+  checkAndGrantReliquias();
+  checkStreaksAtRisk();
+}
+
+function updateHeaderPts() {
+  const el = document.getElementById('hdr-pts');
+  if (el) el.textContent = (window.userProfile.points||0).toLocaleString();
+}
+
+function renderGreeting() {
+  const h = new Date().getHours();
+  const greet = h<12 ? 'Buenos días' : h<18 ? 'Buenas tardes' : 'Buenas noches';
+  const emoji = h<12 ? '☀️' : h<18 ? '🌤️' : '🌙';
+  const el = document.getElementById('greeting-text');
+  if (el) el.textContent = greet+' '+emoji;
+  const sub = document.getElementById('greeting-sub');
+  if (sub) {
+    const d = window.userProfile.displayName || window.userProfile.username;
+    const done = window.streaks.filter(checkedToday).length;
+    const total = window.streaks.length;
+    sub.textContent = d ? `${d} · ${done}/${total} rachas hoy` : `${done}/${total} rachas completadas hoy`;
+  }
+}
+
+function renderStreaksList() {
+  const cont = document.getElementById('streaks-list');
+  if (!cont) return;
+  if (window.streaks.length === 0) {
+    cont.innerHTML = `<div class="empty-state"><span class="empty-icon">🌱</span><div class="empty-text">Sin rachas todavía.<br>Crea tu primer hábito.</div></div>`;
+    return;
+  }
+  cont.innerHTML = window.streaks.map((s,i) => buildStreakCard(s,i)).join('');
+}
+
+function buildStreakCard(s, i) {
+  const tipo = s.type === 'dejar' ? 'dejar' : 'hacer';
+  const cat = catInfo(s.cat || 'otro_hacer');
+  const done = checkedToday(s);
+  const days = s.currentStreak || 0;
+  const milestones = MILESTONES.map(m => {
+    const reached = days >= m;
+    return `<span class="${reached?'milestone-done':'milestone-next'}">${m}d</span>`;
+  }).join('');
+  const btnLabel = done ? '✓ Hecho hoy' : (s.type==='hacer' ? 'Marcar hoy ✓' : 'Mantuve hoy ✓');
+  const shieldPill = (s.shields||0) > 0 ? `<span class="pill pill-shield">🛡️ ×${s.shields}</span>` : '';
+  const privPill = s.private ? `<span class="pill pill-priv">🔒</span>` : '';
+  return `<div class="g-card tipo-${tipo}${days===0?' broken':''}${days>0?' fire':''}">
+  <div class="g-card-inner">
+    <div style="display:flex;align-items:flex-start;gap:12px">
+      <div class="streak-cat-icon">${CAT_SVG[cat.id]||CAT_SVG['otro_hacer']}</div>
+      <div style="flex:1;min-width:0">
+        <div class="streak-name">${esc(s.name)}</div>
+        <div class="streak-meta-row">
+          <span class="pill pill-${tipo}">${tipo==='hacer'?'💪 Hacer':'🚫 Dejar'}</span>
+          <span class="pill pill-${tipo}">${cat.name}</span>
+          ${privPill}${shieldPill}
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="streak-count-num">${days}</div>
+        <div class="streak-count-label">DÍAS</div>
+      </div>
+    </div>
+    <div class="streak-sub-text">${done ? '✓ Completado hoy' : 'Sin marcar hoy'} · Mejor: ${s.bestStreak||0}d</div>
+    <div class="streak-milestones">${milestones}</div>
+    <div class="streak-actions">
+      <button class="btn-checkin${done?' done':''}" onclick="openCheckin(${i})" ${done?'disabled':''}>
+        ${btnLabel}
+      </button>
+      <button class="btn-privacy${s.private?' priv':''}" onclick="togglePrivacy(${i})" title="${s.private?'Hacer pública':'Hacer privada'}">${s.private?'🔒':'🌐'}</button>
+      <button class="btn-icon" onclick="openShare(${i})" title="Compartir">📤</button>
+      <button class="btn-icon" onclick="openNotes(${i})" title="Notas">📓</button>
+      <button class="btn-icon danger" onclick="askDeleteStreak(${i})" title="Eliminar">🗑️</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function renderDangerBanner() {
+  const banner = document.getElementById('danger-banner');
+  const list   = document.getElementById('danger-list');
+  if (!banner||!list) return;
+  const at = window.streaks.filter(s => (s.currentStreak||0) > 0 && !checkedToday(s));
+  if (at.length === 0) { banner.classList.remove('show'); return; }
+  banner.classList.add('show');
+  list.innerHTML = at.map(s => `🔥 <strong>${esc(s.name)}</strong> — ${s.currentStreak} días en juego`).join('<br>');
+}
+
+/* ─── ADD STREAK ──────────────────────────────────────────── */
+function openAddStreak() {
+  _addType = 'hacer'; _addCat = '';
+  selectType('hacer');
+  document.getElementById('ns-name').value = '';
+  document.getElementById('ns-private').checked = false;
+  openModal('add-streak-modal');
+}
+function selectType(t) {
+  _addType = t; _addCat = '';
+  ['hacer','dejar'].forEach(x => {
+    const el = document.getElementById('type-'+x);
+    el.className = 'type-card' + (x===t ? ` sel-${t}` : '');
+  });
+  renderCatGrid();
+  document.getElementById('ns-type').value = t;
+  updateIconPreview();
+}
+function renderCatGrid() {
+  const grid = document.getElementById('cat-grid');
+  if (!grid) return;
+  grid.innerHTML = CATEGORIES[_addType].map(c=>`<button class="cat-opt${c.id===_addCat?' sel':''}" onclick="selectCat('${c.id}')">
+    <span class="cat-opt-icon">${CAT_SVG[c.id]||''}</span>
+    <span class="cat-opt-name">${c.name}</span>
+  </button>`).join('');
+}
+function selectCat(id) {
+  _addCat = id;
+  document.querySelectorAll('#cat-grid .cat-opt').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('#cat-grid .cat-opt').forEach(b=>{ if(b.querySelector('.cat-opt-name')?.textContent === catInfo(id).name) b.classList.add('sel'); });
+  updateIconPreview();
+}
+function updateIconPreview() {
+  const ci = catInfo(_addCat || (_addType==='hacer'?'otro_hacer':'otro_dejar'));
+  const prev = document.getElementById('ns-icon-preview');
+  const svgEl = document.getElementById('ns-icon-svg');
+  const nameEl = document.getElementById('ns-icon-cat-name');
+  if (prev)  prev.className = `icon-preview icon-preview-${_addType}`;
+  if (svgEl) svgEl.innerHTML = CAT_SVG[ci.id]||'';
+  if (nameEl) nameEl.textContent = ci.name;
+}
+async function addStreak() {
+  const name = document.getElementById('ns-name').value.trim();
+  const priv = document.getElementById('ns-private').checked;
+  if (!name) { showToast('⚠️','Ponle nombre a tu racha.'); return; }
+  const cat = _addCat || (_addType==='hacer'?'otro_hacer':'otro_dejar');
+  const streak = {
+    id: Date.now().toString(36), name, type: _addType, cat,
+    private: priv, currentStreak: 0, bestStreak: 0,
+    history: [], notes: {}, shields: 0, startDate: todayKey()
+  };
+  window.streaks.push(streak);
+  saveLocal(); saveToFirestore();
+  render();
+  closeModal('add-streak-modal');
+  showToast('🔥','¡Racha creada! Comienza hoy.');
+}
+
+/* ─── CHECK-IN ────────────────────────────────────────────── */
+function openCheckin(i) {
+  _checkinIdx = i;
+  const s = window.streaks[i];
+  if (!s || checkedToday(s)) return;
+  const el = document.getElementById('checkin-title');
+  const sub = document.getElementById('checkin-sub');
+  if (el) el.textContent = `✅ ${esc(s.name)}`;
+  if (sub) sub.textContent = s.type==='hacer' ? '¡Otro día de constancia!' : '¡Un día más sin el hábito!';
+  document.getElementById('checkin-note').value = '';
+  openModal('checkin-modal');
+}
+function confirmCheckIn() {
+  const i = _checkinIdx;
+  if (i < 0 || i >= window.streaks.length) return;
+  const s = window.streaks[i];
+  const today = todayKey();
+  if (checkedToday(s)) return;
+  s.history = s.history || [];
+  s.history.push(today);
+  s.currentStreak = (s.currentStreak || 0) + 1;
+  if (s.currentStreak > (s.bestStreak||0)) s.bestStreak = s.currentStreak;
+  // Notes
+  const note = document.getElementById('checkin-note').value.trim();
+  if (note) { s.notes = s.notes||{}; s.notes[today] = note; }
+  // Points
+  const pts = POINTS_PER_DAY * (1 + Math.floor(s.currentStreak/10));
+  window.userProfile.points = (window.userProfile.points||0) + pts;
+  window.userProfile.totalDays = (window.userProfile.totalDays||0) + 1;
+  window.userProfile.bestStreak = Math.max(window.userProfile.bestStreak||0, s.currentStreak);
+  window.userProfile.title = getTitle(window.userProfile.bestStreak);
+  saveLocal(); saveToFirestore();
+  // Save profile
+  const uid = window._fbUser?.uid;
+  if (uid) window.fs.saveProfile(uid, window.userProfile).catch(()=>{});
+  render();
+  closeModal('checkin-modal');
+  fireConfetti();
+  showToast('🔥',`+${pts} pts · Racha: ${s.currentStreak} días!`);
+  notifOnCheckin(s);
+  checkAndGrantReliquias();
+}
+/* ─── togglePrivacy ─────────────────────────────── */
+async function togglePrivacy(i) {
+  const s = window.streaks[i];
+  if (!s) return;
+  s.private = !s.private;
+  saveLocal(); saveToFirestore();
+  render();
+  showToast(s.private ? '🔒' : '🌐', s.private ? 'Racha ahora privada.' : 'Racha ahora pública.');
+}
+
+/* ─── askDeleteStreak / confirmDeleteStreak ─────── */
+let _pendingDeleteIdx = null;
+function askDeleteStreak(i) {
+  const s = window.streaks[i];
+  if (!s) return;
+  _pendingDeleteIdx = i;
+  const el = document.getElementById('confirm-streak-name');
+  if (el) el.textContent = (s.type === 'dejar' ? '🚫 ' : '💪 ') + s.name;
+  openModal('confirm-modal');
+}
+async function confirmDeleteStreak() {
+  if (_pendingDeleteIdx === null) return;
+  const i = _pendingDeleteIdx;
+  _pendingDeleteIdx = null;
+  closeModal('confirm-modal');
+  window.streaks.splice(i, 1);
+  saveLocal(); saveToFirestore();
+  render();
+  showToast('🗑️', 'Racha eliminada.');
+}
+
+async function deleteStreak(i) { askDeleteStreak(i); }
+
+/* ─── NOTES ───────────────────────────────────────────────── */
+function openNotes(i) {
+  const s = window.streaks[i];
+  const title = document.getElementById('notes-title');
+  const list  = document.getElementById('notes-list');
+  if (title) title.textContent = '📓 '+s.name;
+  const notes = s.notes || {};
+  const keys = Object.keys(notes).sort().reverse();
+  if (list) list.innerHTML = keys.length === 0
+    ? '<div class="empty-state"><span class="empty-icon">📓</span><div class="empty-text">Sin notas todavía.</div></div>'
+    : keys.map(k=>`<div class="note-entry"><div class="note-date">${k}</div><div class="note-text">${esc(notes[k])}</div></div>`).join('');
+  openModal('notes-modal');
+}
+
+/* ─── SHARE ───────────────────────────────────────────────── */
+let _shareIdx = -1;
+function openShare(i) {
+  _shareIdx = i;
+  openModal('share-modal');
+  switchShareTab('poster', document.getElementById('stab-poster'));
+  setTimeout(()=>drawShareCard(window.streaks[i]), 60);
+  const btnNative = document.getElementById('btn-native-share');
+  if (btnNative) btnNative.style.display = navigator.share ? 'flex' : 'none';
+}
+function switchShareTab(tab, btn) {
+  document.querySelectorAll('#share-modal .sec-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#share-modal .sec-panel').forEach(p=>p.classList.remove('active'));
+  btn?.classList.add('active');
+  document.getElementById('share-panel-'+tab)?.classList.add('active');
+  if (tab==='sticker' && _shareIdx>=0) setTimeout(()=>drawSticker(window.streaks[_shareIdx]), 40);
+}
+function drawShareCard(s) {
+  if (!s) return;
+  const canvas = document.getElementById('share-canvas');
+  if (!canvas) return;
+  const W=540, H=960, DPR=2;
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  canvas.style.width='100%'; canvas.style.maxWidth='270px'; canvas.style.height='auto';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+  // BG gradient
+  const bg = ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#1C0E05'); bg.addColorStop(1,'#2A1508');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  // Blob
+  ctx.save(); ctx.globalAlpha=0.22;
+  const bGrad=ctx.createRadialGradient(W*0.8,-50,0,W*0.8,-50,400);
+  bGrad.addColorStop(0,'#C8622A'); bGrad.addColorStop(1,'transparent');
+  ctx.fillStyle=bGrad; ctx.fillRect(0,0,W,H); ctx.restore();
+  // Glass card
+  const CX=40, CY=120, CW=W-80, CH=H-280;
+  _glassRRect(ctx,CX,CY,CW,CH,28,'rgba(255,248,240,0.07)','rgba(255,230,200,0.22)');
+  // Streak type pill
+  const isDejar = s.type==='dejar';
+  const pillBg = isDejar ? 'rgba(169,68,66,0.3)' : 'rgba(78,158,112,0.3)';
+  const pillFg = isDejar ? '#E07070' : '#6ACA90';
+  ctx.save(); ctx.fillStyle=pillBg; _rRect(ctx,CX+20,CY+20,100,28,14); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.fillStyle=pillFg; ctx.font='bold 11px DM Sans, sans-serif'; ctx.textAlign='center'; ctx.fillText(isDejar?'🚫 Dejar':'💪 Hacer', CX+70, CY+38); ctx.restore();
+  // Name
+  ctx.save(); ctx.fillStyle='rgba(245,236,215,0.9)'; ctx.font='bold 28px Syne,sans-serif'; ctx.textAlign='center';
+  _wrapText(ctx, s.name, CX+CW/2, CY+80, CW-60, 36); ctx.restore();
+  // Days number
+  const dG = ctx.createLinearGradient(0,CY+160,0,CY+320);
+  dG.addColorStop(0,'#ffffff'); dG.addColorStop(0.5,'#E8893E'); dG.addColorStop(1,'#C8622A');
+  ctx.save(); ctx.font='800 140px Syne,sans-serif'; ctx.textAlign='center';
+  ctx.shadowColor='rgba(200,98,42,0.5)'; ctx.shadowBlur=40;
+  ctx.fillStyle=dG; ctx.fillText(String(s.currentStreak||0), CX+CW/2, CY+290);
+  ctx.restore();
+  ctx.save(); ctx.fillStyle='rgba(245,236,215,0.55)'; ctx.font='700 18px Syne,sans-serif'; ctx.textAlign='center'; ctx.letterSpacing='4px';
+  ctx.fillText('DÍAS DE RACHA', CX+CW/2, CY+330); ctx.restore();
+  // Best streak
+  ctx.save(); ctx.fillStyle='rgba(201,149,58,0.85)'; ctx.font='600 13px DM Sans,sans-serif'; ctx.textAlign='center';
+  ctx.fillText(`Mejor racha: ${s.bestStreak||0} días`, CX+CW/2, CY+365); ctx.restore();
+  // Milestones row
+  const reached = MILESTONES.filter(m=>(s.currentStreak||0)>=m);
+  const rowY = CY+CH-90;
+  ctx.save(); ctx.fillStyle='rgba(245,236,215,0.35)'; ctx.font='700 11px Syne,sans-serif'; ctx.textAlign='center';
+  ctx.fillText(reached.length>0 ? '🏅 '+reached.map(m=>m+'d').join(' · ') : 'Primer hito: 7 días', CX+CW/2, rowY); ctx.restore();
+  // Logo
+  ctx.save(); ctx.fillStyle='rgba(245,236,215,0.55)'; ctx.font='700 12px Syne,sans-serif'; ctx.textAlign='center'; ctx.letterSpacing='3px';
+  ctx.fillText('✦ UNARACHA · v8.1', W/2, H-50); ctx.restore();
+}
+function _wrapText(ctx, text, x, y, maxW, lh) {
+  const words=text.split(' '); let line='';
+  for (const w of words) {
+    const test = line ? line+' '+w : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line,x,y); line=w; y+=lh;
+    } else line=test;
+  }
+  if (line) ctx.fillText(line,x,y);
+}
+function _glassRRect(ctx,x,y,w,h,r,fill,stroke) {
+  ctx.save();
+  _rRect(ctx,x,y,w,h,r);
+  ctx.fillStyle=fill; ctx.fill();
+  if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=1.5; ctx.stroke(); }
+  // shine
+  const sg=ctx.createLinearGradient(x,y,x,y+h*0.35);
+  sg.addColorStop(0,'rgba(255,255,255,0.07)'); sg.addColorStop(1,'transparent');
+  _rRect(ctx,x,y,w,h,r); ctx.fillStyle=sg; ctx.fill();
+  ctx.restore();
+}
+function _rRect(ctx,x,y,w,h,r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+function drawSticker(s) {
+  if (!s) return;
+  const canvas = document.getElementById('sticker-canvas');
+  if (!canvas) return;
+  const DPR=2, LW=240, LH=160;
+  canvas.width=LW*DPR; canvas.height=LH*DPR;
+  canvas.style.width=LW+'px'; canvas.style.height=LH+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.scale(DPR,DPR);
+  _renderSticker(ctx,LW,LH,s);
+}
+function _renderSticker(ctx,W,H,s) {
+  const isDejar=s.type==='dejar', days=String(s.currentStreak||0);
+  const C1=isDejar?'#C85050':'#C8622A', C2=isDejar?'#E08080':'#E8893E';
+  const PAD=8; const R=18;
+  ctx.save(); ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=20; ctx.shadowOffsetY=6;
+  _rRect(ctx,PAD,PAD,W-PAD*2,H-PAD*2,R);
+  ctx.fillStyle='rgba(10,5,2,0.88)'; ctx.fill(); ctx.restore();
+  // Border
+  const bG=ctx.createLinearGradient(PAD,PAD,W-PAD,H-PAD);
+  bG.addColorStop(0,C1); bG.addColorStop(1,C2);
+  _rRect(ctx,PAD,PAD,W-PAD*2,H-PAD*2,R);
+  ctx.strokeStyle=bG; ctx.lineWidth=2; ctx.globalAlpha=0.9; ctx.stroke(); ctx.globalAlpha=1;
+  // Number
+  const fs=days.length<=2?Math.round(H*0.62):Math.round(H*0.48);
+  const nG=ctx.createLinearGradient(0,H*0.1,0,H*0.75);
+  nG.addColorStop(0,'#fff'); nG.addColorStop(0.5,C2); nG.addColorStop(1,C1);
+  ctx.save(); ctx.font=`800 ${fs}px Syne,Arial Black,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.shadowColor=C1+'99'; ctx.shadowBlur=fs*0.4;
+  ctx.fillStyle=nG; ctx.fillText(days,W/2,H*0.44); ctx.restore();
+  // Label
+  const lG=ctx.createLinearGradient(0,H*0.65,0,H*0.8);
+  lG.addColorStop(0,'#ffe090'); lG.addColorStop(1,C1);
+  ctx.save(); ctx.font=`700 ${Math.round(H*0.1)}px Syne,Arial Black,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle=lG; ctx.fillText('DÍAS',W/2,H*0.73); ctx.restore();
+  // Brand
+  ctx.save(); ctx.font=`600 ${Math.round(H*0.07)}px DM Sans,sans-serif`; ctx.textAlign='center'; ctx.fillStyle='rgba(255,220,170,0.45)';
+  ctx.fillText('🔥 UnaRacha',W/2,H*0.89); ctx.restore();
+}
+function _exportSticker() {
+  const s=window.streaks[_shareIdx]; if(!s) return null;
+  const DPR=3, LW=540, LH=360;
+  const oc=document.createElement('canvas'); oc.width=LW*DPR; oc.height=LH*DPR;
+  const ctx=oc.getContext('2d'); ctx.scale(DPR,DPR);
+  _renderSticker(ctx,LW,LH,s); return oc;
+}
+function downloadShareCard() {
+  const c=document.getElementById('share-canvas'); const s=window.streaks[_shareIdx]||{name:'racha'};
+  const a=document.createElement('a'); a.download=`racha-${s.name.replace(/\s+/g,'-')}.png`; a.href=c.toDataURL(); a.click();
+  showToast('⬇','¡Descargado!');
+}
+async function nativeShare() {
+  const c=document.getElementById('share-canvas'); const s=window.streaks[_shareIdx]||{name:'racha'};
+  try {
+    const blob=await new Promise(r=>c.toBlob(r));
+    await navigator.share({ files:[new File([blob],`racha-${s.name}.png`,{type:'image/png'})], title:'Mi racha en UnaRacha' });
+  } catch {}
+}
+function downloadSticker() {
+  const oc=_exportSticker(); if(!oc) return showToast('⚠️','Sin racha.');
+  const s=window.streaks[_shareIdx]||{name:'racha'};
+  const a=document.createElement('a'); a.download=`sticker-${s.name.replace(/\s+/g,'-')}.png`; a.href=oc.toDataURL(); a.click();
+  showToast('⬇','¡Sticker descargado!');
+}
+async function copySticker() {
+  const oc=_exportSticker(); if(!oc) return showToast('⚠️','Sin racha.');
+  if (!navigator.clipboard?.write) return showToast('⚠️','Usa Descargar en este navegador.');
+  try {
+    await new Promise((res,rej)=>oc.toBlob(async b=>{ try{ await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); res(); }catch(e){rej(e);} },'image/png'));
+    showToast('📋','¡Copiado!'); document.getElementById('sticker-status').textContent='✓ Copiado';
+  } catch(e) { showToast('⚠️','Permiso denegado. Usa Descargar.'); }
+}
+
+/* ─── RANKING ─────────────────────────────────────────────── */
+function switchRankTab(tab, btn) {
+  _rankTab=tab;
+  document.querySelectorAll('.rank-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.getElementById('rank-streak-list').style.display=tab==='streak'?'':'none';
+  document.getElementById('rank-points-list').style.display=tab==='points'?'':'none';
+  loadRanking();
+}
+async function loadRanking() {
+  if (localStorage.getItem('ur_mode')==='guest') {
+    ['rank-streak-list','rank-points-list'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML='<div class="empty-state"><span class="empty-icon">🔒</span><div class="empty-text">Crea cuenta para ver el ranking.</div></div>'; });
+    return;
+  }
+  try {
+    const data = await window.fs.getLeaderboard(_rankTab);
+    const uid = window._fbUser?.uid||'';
+    // Build cat filter
+    const catBar = document.getElementById('cat-filter-bar');
+    if (catBar && catBar.children.length === 0) {
+      const allCats = [...CATEGORIES.hacer,...CATEGORIES.dejar];
+      catBar.innerHTML = `<button class="cat-filter-btn${_catFilter===''?' active':''}" onclick="setCatFilter('',this)">Todos</button>`
+        + allCats.map(c=>`<button class="cat-filter-btn${_catFilter===c.id?' active':''}" onclick="setCatFilter('${c.id}',this)">${c.name}</button>`).join('');
+    }
+    const listId = _rankTab==='streak' ? 'rank-streak-list' : 'rank-points-list';
+    const el = document.getElementById(listId);
+    if (!el) return;
+    let entries = data;
+    el.innerHTML = entries.slice(0,30).map((e,i)=>{
+      const pos = i+1;
+      const cls = pos===1?'gold':pos===2?'silver':pos===3?'bronze':'';
+      const isMe = e.uid===uid||e.id===uid;
+      return `<div class="rank-item${isMe?' me':''}" onclick="showPubProfile('${e.uid||e.id}')">
+        <div class="rank-pos ${cls}">${pos}</div>
+        <div class="rank-avatar">${esc(e.avatar||'🔥')}</div>
+        <div class="rank-info">
+          <div class="rank-display">${esc(e.displayName||'—')}</div>
+          <div class="rank-handle">@${esc(e.username||'—')}</div>
+        </div>
+        <div>
+          <div class="rank-value">${(e.value||e.points||0).toLocaleString()}</div>
+          <div class="rank-value-lbl">${_rankTab==='streak'?'días':'pts'}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) { console.warn('[Ranking]',e); }
+}
+function setCatFilter(id, btn) {
+  _catFilter=id;
+  document.querySelectorAll('.cat-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn?.classList.add('active');
+  loadRanking();
+}
+
+/* ─── MOOD CALENDAR ───────────────────────────────────────── */
+const MOOD_CLASSES = { angry:'angry', neutral:'neutral', happy:'happy', calm:'calm' };
+let _selectedMood = '';
+function selectMood(mood, btn) {
+  _selectedMood = mood;
+  document.querySelectorAll('.mood-btn').forEach(b=>{
+    b.className = 'mood-btn';
+  });
+  btn.classList.add('active-'+mood);
+}
+async function saveMood() {
+  const note = document.getElementById('mood-note').value.trim();
+  if (!_selectedMood) { showToast('⚠️','Selecciona un estado.'); return; }
+  const key = todayKey();
+  window.moodData[key] = { mood:_selectedMood, note };
+  if (window._fbUser?.uid) {
+    await window.fs.saveMood(window._fbUser.uid, key, _selectedMood, note).catch(()=>{});
+  }
+  renderMoodCal();
+  showToast('🌙','Estado guardado.');
+  // Re-select today's mood
+  const btn = document.getElementById('mbtn-'+_selectedMood);
+  if (btn) selectMood(_selectedMood, btn);
+}
+function renderMoodCal() {
+  const label = document.getElementById('mood-cal-label');
+  const grid  = document.getElementById('mood-cal-grid');
+  if (!label||!grid) return;
+  const d = new Date(_moodCalYear, _moodCalMonth, 1);
+  const monthNames=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  label.textContent = monthNames[_moodCalMonth]+' '+_moodCalYear;
+  const firstDay = (d.getDay()+6)%7; // Mon=0
+  const daysInMonth = new Date(_moodCalYear, _moodCalMonth+1, 0).getDate();
+  const todayStr = todayKey();
+  let html = '';
+  for (let i=0;i<firstDay;i++) html+=`<div class="cal-day cal-empty"></div>`;
+  for (let day=1;day<=daysInMonth;day++) {
+    const key = `${_moodCalYear}-${String(_moodCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isFuture = key > todayStr;
+    const isToday  = key === todayStr;
+    const mood = window.moodData[key]?.mood;
+    const cls = isFuture ? 'cal-future' : mood ? `cal-${mood}` : 'cal-no-mood';
+    const todayCls = isToday ? ' cal-today' : '';
+    const click = !isFuture ? `onclick="showMoodDay('${key}')"` : '';
+    html += `<div class="cal-day ${cls}${todayCls}" ${click}>${day}</div>`;
+  }
+  grid.innerHTML = html;
+  // Restore today's mood in picker if exists
+  const todayMood = window.moodData[todayStr]?.mood;
+  if (todayMood) {
+    const btn = document.getElementById('mbtn-'+todayMood);
+    if (btn) { document.querySelectorAll('.mood-btn').forEach(b=>b.className='mood-btn'); btn.classList.add('active-'+todayMood); _selectedMood=todayMood; }
+    const noteEl = document.getElementById('mood-note');
+    if (noteEl && !noteEl.value) noteEl.value = window.moodData[todayStr]?.note||'';
+  }
+}
+function showMoodDay(key) {
+  const entry = window.moodData[key];
+  const moodEmojis = { angry:'😤 Enojado', neutral:'😐 Neutral', happy:'😊 Contento', calm:'😌 Tranquilo' };
+  const content = document.getElementById('mood-day-content');
+  const title   = document.getElementById('mood-day-title');
+  if (title) title.textContent = key;
+  if (content) {
+    if (!entry) { content.innerHTML = '<p style="color:var(--text-2);font-size:13px">Sin estado registrado.</p>'; }
+    else {
+      content.innerHTML = `<div style="font-size:32px;margin-bottom:8px">${entry.mood==='angry'?'😤':entry.mood==='neutral'?'😐':entry.mood==='happy'?'😊':'😌'}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px">${moodEmojis[entry.mood]||entry.mood}</div>
+        ${entry.note ? `<div class="note-entry"><div class="note-text">${esc(entry.note)}</div></div>` : '<p style="color:var(--text-3);font-size:12px">Sin nota.</p>'}`;
+    }
+  }
+  openModal('mood-day-modal');
+}
+function prevMoodMonth() { _moodCalMonth--; if(_moodCalMonth<0){_moodCalMonth=11;_moodCalYear--;} renderMoodCal(); }
+function nextMoodMonth() { _moodCalMonth++; if(_moodCalMonth>11){_moodCalMonth=0;_moodCalYear++;} renderMoodCal(); }
+
+/* ─── CALENDARIO UNIFICADO ───────────────────────────────── */
+let _unifiedCalMode = 'mood'; // 'mood' | 'streak'
+let _unifiedCalYear = new Date().getFullYear();
+let _unifiedCalMonth = new Date().getMonth();
+
+function switchCalTab(mode) {
+  _unifiedCalMode = mode;
+  const btnMood   = document.getElementById('cal-tab-mood');
+  const btnStreak = document.getElementById('cal-tab-streak');
+  const legend    = document.getElementById('unified-cal-legend');
+  const activeStyle = 'background:rgba(255,255,255,0.88);color:var(--text);box-shadow:0 4px 18px rgba(255,98,0,0.16);border-radius:9px;';
+  const inactiveStyle = 'background:transparent;color:var(--text-2);border-radius:9px;';
+  if (btnMood)   btnMood.style.cssText   = "flex:1;padding:9px;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s;" + (mode==='mood'   ? activeStyle : inactiveStyle);
+  if (btnStreak) btnStreak.style.cssText = "flex:1;padding:9px;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s;" + (mode==='streak' ? activeStyle : inactiveStyle);
+  if (legend) {
+    legend.innerHTML = mode === 'mood'
+      ? '<span>😤 Enojado</span><span>😐 Neutral</span><span>😊 Contento</span><span>😌 Tranquilo</span>'
+      : '<span class="cal-leg-label">Menos</span><span class="cal-leg" style="background:rgba(18,17,42,0.06)"></span><span class="cal-leg" style="background:rgba(255,98,0,0.22)"></span><span class="cal-leg" style="background:rgba(255,98,0,0.55)"></span><span class="cal-leg" style="background:var(--a)"></span><span class="cal-leg-label">Más</span>';
+  }
+  renderUnifiedCal();
+}
+
+function renderUnifiedCal() {
+  const label = document.getElementById('unified-cal-label');
+  const grid  = document.getElementById('unified-cal-grid');
+  if (!label || !grid) return;
+  const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  label.textContent = monthNames[_unifiedCalMonth] + ' ' + _unifiedCalYear;
+  const firstDay = (new Date(_unifiedCalYear, _unifiedCalMonth, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(_unifiedCalYear, _unifiedCalMonth + 1, 0).getDate();
+  const todayStr = todayKey();
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day cal-empty"></div>`;
+
+  if (_unifiedCalMode === 'mood') {
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = `${_unifiedCalYear}-${String(_unifiedCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const isFuture = key > todayStr;
+      const isToday  = key === todayStr;
+      const mood = window.moodData?.[key]?.mood;
+      const cls  = isFuture ? 'cal-future' : mood ? `cal-${mood}` : 'cal-no-mood';
+      const click = !isFuture ? `onclick="showMoodDay('${key}')"` : '';
+      html += `<div class="cal-day ${cls}${isToday?' cal-today':''}" ${click}>${day}</div>`;
+    }
+  } else {
+    // Streak mode
+    const map = {};
+    for (const s of window.streaks) {
+      for (const d of (s.history || [])) {
+        const [y, m] = d.split('-').map(Number);
+        if (y === _unifiedCalYear && m === _unifiedCalMonth + 1) map[d] = (map[d] || 0) + 1;
+      }
+    }
+    const maxV = Math.max(...Object.values(map), 1);
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = `${_unifiedCalYear}-${String(_unifiedCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const v   = map[key] || 0;
+      const cls = v === 0 ? 'cal-lv0' : v / maxV < 0.33 ? 'cal-lv1' : v / maxV < 0.66 ? 'cal-lv2' : 'cal-lv3';
+      html += `<div class="cal-day ${cls}${key===todayStr?' cal-today':''}" title="${v} check-ins">${day}</div>`;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+function prevUnifiedMonth() {
+  _unifiedCalMonth--;
+  if (_unifiedCalMonth < 0) { _unifiedCalMonth = 11; _unifiedCalYear--; }
+  renderUnifiedCal();
+}
+function nextUnifiedMonth() {
+  _unifiedCalMonth++;
+  if (_unifiedCalMonth > 11) { _unifiedCalMonth = 0; _unifiedCalYear++; }
+  renderUnifiedCal();
+}
+
+/* ─── SISTEMA DE NOTIFICACIONES ──────────────────────────── */
+window._notifications = [];
+let _unsubNotifs = null;
+
+function subscribeNotifications(uid) {
+  if (_unsubNotifs) { _unsubNotifs(); _unsubNotifs = null; }
+  if (!uid || !window.fs?.subscribeNotifications) return;
+  _unsubNotifs = window.fs.subscribeNotifications(uid, (notifs) => {
+    window._notifications = notifs;
+    renderNotifications();
+    updateNotifBadge();
+  });
+}
+
+function openNotifPanel() {
+  document.getElementById('notif-panel')?.classList.add('open');
+  document.getElementById('notif-panel-overlay')?.classList.add('show');
+  // marcar como leídas tras 1.5s de ver el panel
+  setTimeout(() => {
+    const uid = window._fbUser?.uid;
+    if (uid && window.fs?.markAllNotifsRead) {
+      window.fs.markAllNotifsRead(uid).catch(()=>{});
+      window._notifications = window._notifications.map(n => ({...n, read:true}));
+      updateNotifBadge();
+    }
+  }, 1500);
+}
+function closeNotifPanel() {
+  document.getElementById('notif-panel')?.classList.remove('open');
+  document.getElementById('notif-panel-overlay')?.classList.remove('show');
+}
+
+function updateNotifBadge() {
+  const unread = window._notifications.filter(n => !n.read).length;
+  const el = document.getElementById('nav-notif-badge');
+  if (el) {
+    el.textContent = unread || '';
+    el.className   = 'nav-badge' + (unread > 0 ? ' show' : '');
+  }
+}
+
+
+
+/* ─── NOTIFICACIONES INTELIGENTES — triggers locales ─────── */
+
+/* Llama esto cada vez que el usuario hace check-in */
+function notifOnCheckin(streak) {
+  const uid = window._fbUser?.uid;
+  if (!uid) return;
+  const days = streak.currentStreak || 0;
+
+  // 1. Confirmación de racha completada
+  window.fs.sendNotification(uid, {
+    type: 'streak_done',
+    title: '✅ ¡Racha completada!',
+    body: `Completaste "${streak.name}" hoy · ${days} días seguidos 🔥`,
+    fromUid: uid,
+  }).catch(()=>{});
+
+  // 2. Alerta de medalla próxima (milestone a 1 día)
+  const next = MILESTONES.find(m => m === days + 1);
+  if (next) {
+    window.fs.sendNotification(uid, {
+      type: 'streak_milestone',
+      title: '🏆 ¡Mañana ganas una medalla!',
+      body: `"${streak.name}" llegará a ${next} días. ¡No falles!`,
+      fromUid: uid,
+    }).catch(()=>{});
+  }
+
+  // 3. Medalla ganada exacta
+  if (MILESTONES.includes(days)) {
+    window.fs.sendNotification(uid, {
+      type: 'streak_milestone',
+      title: `🏅 ¡${days} días! Nueva medalla desbloqueada`,
+      body: `"${streak.name}" alcanzó ${days} días consecutivos.`,
+      fromUid: uid,
+    }).catch(()=>{});
+  }
+}
+
+/* Llama esto cuando se detecta que una racha estuvo en peligro y se salvó con escudo */
+function notifShieldUsed(streak) {
+  const uid = window._fbUser?.uid; if (!uid) return;
+  window.fs.sendNotification(uid, {
+    type: 'shield_used',
+    title: '🛡️ Escudo activado',
+    body: `Tu racha "${streak.name}" se protegió automáticamente. ¡No pierdas el ritmo!`,
+    fromUid: uid,
+  }).catch(()=>{});
+}
+
+/* Llama esto al detectar rachas en peligro (sin check-in hoy, ya pasó mediodía) */
+function checkStreaksAtRisk() {
+  const uid = window._fbUser?.uid; if (!uid) return;
+  const now = new Date();
+  if (now.getHours() < 18) return; // Solo avisar después de las 6pm
+  const atRisk = (window.streaks || []).filter(s =>
+    (s.currentStreak || 0) > 0 && !checkedToday(s)
+  );
+  if (!atRisk.length) return;
+  const names = atRisk.map(s => s.name).join(', ');
+  window.fs.sendNotification(uid, {
+    type: 'streak_at_risk',
+    title: '⚠️ ¡Rachas en peligro!',
+    body: `Aún no has marcado: ${names}. Hazlo antes de medianoche.`,
+    fromUid: uid,
+  }).catch(()=>{});
+}
+
+/* Notificación al recibir un reto */
+function notifChallengeReceived(fromName, challengeId) {
+  const uid = window._fbUser?.uid; if (!uid) return;
+  window.fs.sendNotification(uid, {
+    type: 'challenge_received',
+    title: '⚔️ ¡Nuevo reto!',
+    body: `${fromName} te desafió. ¡Acepta o rechaza desde Social!`,
+    challengeId,
+    fromUid: uid,
+  }).catch(()=>{});
+}
+
+/* Notificación al aceptar un reto */
+function notifChallengeAccepted(toUid, myName) {
+  window.fs.sendNotification(toUid, {
+    type: 'challenge_accepted',
+    title: '✅ Reto aceptado',
+    body: `${myName} aceptó tu desafío. ¡Que empiece la competencia!`,
+    fromUid: window._fbUser?.uid || '',
+  }).catch(()=>{});
+}
+function renderNotifications() {
+  const list = document.getElementById('notif-list');
+  if (!list) return;
+  if (!window._notifications.length) {
+    list.innerHTML = '<div class="notif-empty"><span style="font-size:40px;display:block;margin-bottom:10px">🔔</span>Sin notificaciones por ahora.</div>';
+    return;
+  }
+  const sorted = [...window._notifications].sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+  list.innerHTML = sorted.map(n => buildNotifItem(n)).join('');
+}
+
+function buildNotifItem(n) {
+  const icons = { congrats:'🎉', challenge_received:'⚔️', challenge_accepted:'✅', challenge_rejected:'❌', streak_milestone:'🏆', group_invite:'👥', system:'📢' };
+  const icon  = icons[n.type] || '🔔';
+  const time  = n.createdAt ? timeAgo(n.createdAt.toDate ? n.createdAt.toDate() : new Date(n.createdAt.seconds*1000)) : '';
+  const unread = !n.read;
+  let actions = '';
+  if (n.type === 'challenge_received' && n.challengeId) {
+    actions = `<div class="notif-actions">
+      <button class="btn-notif-ok" onclick="acceptChallenge('${n.challengeId}');markNotifRead('${n.id}')">Aceptar</button>
+      <button class="btn-notif-no" onclick="rejectChallenge('${n.challengeId}');markNotifRead('${n.id}')">Rechazar</button>
+    </div>`;
+  } else if (n.type === 'congrats' && n.fromUid) {
+    actions = `<div class="notif-actions">
+      <button class="btn-notif-ok" onclick="openUserProfile('${n.fromUid}');markNotifRead('${n.id}')">Ver perfil</button>
+    </div>`;
+  }
+  return `<div class="notif-item${unread?' unread':''}" onclick="markNotifRead('${n.id}')">
+    <span class="notif-icon">${icon}</span>
+    <div class="notif-body">
+      <div class="notif-title">${esc(n.title||'Notificación')}</div>
+      <div class="notif-text">${esc(n.body||'')}</div>
+      ${actions}
+      <div class="notif-time">${time}</div>
+    </div>
+  </div>`;
+}
+
+function timeAgo(date) {
+  const diff = Math.floor((Date.now() - date) / 1000);
+  if (diff < 60)   return 'Hace un momento';
+  if (diff < 3600) return `Hace ${Math.floor(diff/60)} min`;
+  if (diff < 86400) return `Hace ${Math.floor(diff/3600)} h`;
+  return `Hace ${Math.floor(diff/86400)} d`;
+}
+
+async function markNotifRead(id) {
+  const uid = window._fbUser?.uid; if (!uid) return;
+  window._notifications = window._notifications.map(n => n.id === id ? {...n, read:true} : n);
+  renderNotifications(); updateNotifBadge();
+  if (window.fs?.markNotifRead) await window.fs.markNotifRead(uid, id).catch(()=>{});
+}
+
+async function markAllNotifsRead() {
+  const uid = window._fbUser?.uid; if (!uid) return;
+  window._notifications = window._notifications.map(n => ({...n, read:true}));
+  renderNotifications(); updateNotifBadge();
+  if (window.fs?.markAllNotifsRead) await window.fs.markAllNotifsRead(uid).catch(()=>{});
+}
+
+function sendNotification(toUid, type, title, body, extra={}) {
+  const uid = window._fbUser?.uid; if (!toUid || !uid || toUid === uid) return;
+  if (window.fs?.sendNotification) {
+    window.fs.sendNotification(toUid, { type, title, body, fromUid: uid, ...extra }).catch(()=>{});
+  }
+}
+
+/* ─── STATS CALENDAR ──────────────────────────────────────── */
+function renderStatsSection() {
+  const totalDays = window.userProfile.totalDays || 0;
+  const totalCheckins = window.streaks.reduce((a,s)=>(a+(s.history?.length||0)),0);
+  const bestStreak = window.userProfile.bestStreak || 0;
+  const eDay=document.getElementById('stat-days'), eCi=document.getElementById('stat-checkins'), eBs=document.getElementById('stat-best');
+  if (eDay) eDay.textContent = totalDays;
+  if (eCi)  eCi.textContent  = totalCheckins;
+  if (eBs)  eBs.textContent  = bestStreak;
+  // Per-streak bars
+  const cont = document.getElementById('stats-per-streak');
+  if (cont) {
+    const max = Math.max(...window.streaks.map(s=>s.currentStreak||0),1);
+    cont.innerHTML = window.streaks.length === 0
+      ? '<p style="color:var(--text-3);font-size:13px;padding:8px">Sin rachas.</p>'
+      : window.streaks.map(s=>{
+        const ci = catInfo(s.cat||'otro_hacer');
+        const pct = Math.round(((s.currentStreak||0)/max)*100);
+        return `<div class="streak-bar-row">
+          <div class="streak-bar-icon" style="background:${s.type==='dejar'?'var(--stop-g)':'var(--do-g)'}">${CAT_SVG[ci.id]||''}</div>
+          <span class="streak-bar-name">${esc(s.name)}</span>
+          <div class="streak-bar-wrap"><div class="streak-bar-fill" style="width:${pct}%"></div></div>
+          <span class="streak-bar-count">${s.currentStreak||0}</span>
+        </div>`;
+      }).join('');
+  }
+}
+function renderStatsCal() {
+  const label = document.getElementById('cal-month-label');
+  const grid  = document.getElementById('cal-grid');
+  if (!label||!grid) return;
+  const monthNames=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  label.textContent = monthNames[_calMonth]+' '+_calYear;
+  const daysInMonth = new Date(_calYear, _calMonth+1, 0).getDate();
+  const firstDay = (new Date(_calYear,_calMonth,1).getDay()+6)%7;
+  // Build checkin map for the month
+  const map = {};
+  for (const s of window.streaks) {
+    for (const d of (s.history||[])) {
+      const [y,m] = d.split('-').map(Number);
+      if (y===_calYear && m===_calMonth+1) map[d] = (map[d]||0)+1;
+    }
+  }
+  const maxV = Math.max(...Object.values(map),1);
+  const todayStr = todayKey();
+  let html='';
+  for(let i=0;i<firstDay;i++) html+=`<div class="cal-day cal-empty"></div>`;
+  for(let day=1;day<=daysInMonth;day++){
+    const key=`${_calYear}-${String(_calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const v=map[key]||0;
+    const cls=v===0?'cal-lv0':v/maxV<0.33?'cal-lv1':v/maxV<0.66?'cal-lv2':'cal-lv3';
+    const todayCls=key===todayStr?' cal-today':'';
+    html+=`<div class="cal-day ${cls}${todayCls}" title="${v} check-ins">${day}</div>`;
+  }
+  grid.innerHTML=html;
+}
+function prevMonth(){ _calMonth--; if(_calMonth<0){_calMonth=11;_calYear--;} renderStatsCal(); }
+function nextMonth(){ _calMonth++; if(_calMonth>11){_calMonth=0;_calYear++;} renderStatsCal(); }
+
+/* ─── PROFILE ─────────────────────────────────────────────── */
+function renderProfile() {
+  const p = window.userProfile;
+  const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+  set('prof-avatar', p.avatar||'🔥');
+  set('prof-name', p.displayName||'—');
+  set('prof-user', '@'+(p.username||'—'));
+  set('prof-title', p.title||'Principiante');
+  set('prof-days', (p.totalDays||0).toLocaleString());
+  set('prof-best', (p.bestStreak||0).toLocaleString());
+  set('prof-pts', (p.points||0).toLocaleString());
+  applyFrame(p.frame||'none');
+  renderBadges();
+  renderReliquias();
+  renderStore();
+}
+function renderBadges() {
+  const grid = document.getElementById('badges-grid');
+  if (!grid) return;
+  const BADGES = [
+    {days:7,  name:'7 días',   emoji:'🌱'}, {days:21, name:'21 días', emoji:'🌿'},
+    {days:30, name:'1 mes',    emoji:'🌳'}, {days:60, name:'2 meses', emoji:'🦁'},
+    {days:100,name:'100 días', emoji:'💎'}, {days:365,name:'1 año',   emoji:'👑'},
+    {pts:100, name:'100 pts',  emoji:'⚡'}, {pts:500, name:'500 pts', emoji:'🌟'},
+  ];
+  const best = window.userProfile.bestStreak||0;
+  const pts  = window.userProfile.points||0;
+  grid.innerHTML = BADGES.map(b=>{
+    const done = b.days ? best>=b.days : pts>=b.pts;
+    return `<div class="g-card badge-item${done?'':' locked'}${done?' unlocked':''}">
+      <span class="badge-emoji">${b.emoji}</span>
+      <div class="badge-name">${b.name}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── RELIQUIAS ───────────────────────────────────────────── */
+function renderReliquias() {
+  const grid = document.getElementById('reliquias-grid');
+  if (!grid) return;
+  grid.innerHTML = RELIQUIAS_DEF.map(r=>{
+    const owned = window.myReliquias[r.id];
+    const locked = !owned;
+    const serial = owned?.serial || '';
+    const canvas = `<canvas class="reliquia-canvas" id="rel-canvas-${r.id}" width="120" height="120"></canvas>`;
+    return `<div class="reliquia-card${locked?' locked':''}${r.tier==='legendario'?' legendary':''}">
+      ${canvas}
+      <div class="reliquia-name">${r.name}</div>
+      <div class="reliquia-desc">${locked ? r.reqText : r.desc}</div>
+      ${serial ? `<div class="reliquia-serial">${serial}</div>` : `<div class="reliquia-serial" style="opacity:0.35">${r.reqText}</div>`}
+    </div>`;
+  }).join('');
+  // Draw each canvas
+  requestAnimationFrame(()=>{
+    RELIQUIAS_DEF.forEach(r=>{
+      const c = document.getElementById('rel-canvas-'+r.id);
+      if (c) drawReliquiaCanvas(c, r, !!window.myReliquias[r.id]);
+    });
+  });
+}
+function drawReliquiaCanvas(canvas, rDef, owned) {
+  const W=120, H=120, DPR=window.devicePixelRatio||2;
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+  const col = RELIQUIA_COLORS[rDef.tier];
+  const cx=W/2, cy=H/2;
+  if (!owned) { ctx.globalAlpha=0.35; }
+  // Outer glow ring
+  ctx.save();
+  ctx.shadowColor=col.ring; ctx.shadowBlur=owned?22:8;
+  ctx.beginPath(); ctx.arc(cx,cy,48,0,Math.PI*2);
+  const ringG=ctx.createLinearGradient(cx-48,cy-48,cx+48,cy+48);
+  ringG.addColorStop(0,col.a); ringG.addColorStop(1,col.b);
+  ctx.strokeStyle=ringG; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.restore();
+  // Second ring
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,40,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+  // Glass disc
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,38,0,Math.PI*2);
+  const discG=ctx.createRadialGradient(cx-12,cy-12,4,cx,cy,38);
+  discG.addColorStop(0,'rgba(255,248,240,0.18)');
+  discG.addColorStop(0.5,'rgba(255,248,240,0.07)');
+  discG.addColorStop(1,'rgba(0,0,0,0.25)');
+  ctx.fillStyle=discG; ctx.fill();
+  ctx.restore();
+  // Geometric shape
+  const shapes = {
+    bronce:    ()=>_drawTriangle(ctx,cx,cy,22,col),
+    plata:     ()=>_drawHexagon(ctx,cx,cy,22,col),
+    oro:       ()=>_drawStar(ctx,cx,cy,22,col),
+    legendario:()=>_drawCrystal(ctx,cx,cy,26,col),
+  };
+  (shapes[rDef.tier]||shapes.bronce)();
+  // Shine arc
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,38,0,Math.PI*2); ctx.clip();
+  const sg=ctx.createLinearGradient(cx-38,cy-38,cx+38,cy);
+  sg.addColorStop(0,col.shine); sg.addColorStop(0.5,'transparent');
+  ctx.fillStyle=sg; ctx.fillRect(cx-38,cy-38,76,76);
+  ctx.restore();
+}
+function _drawTriangle(ctx,cx,cy,r,col) {
+  ctx.save();
+  const g=ctx.createLinearGradient(cx,cy-r,cx,cy+r);
+  g.addColorStop(0,col.a); g.addColorStop(1,col.b);
+  ctx.beginPath();
+  for(let i=0;i<3;i++){ctx.lineTo(cx+r*Math.cos(Math.PI/2+i*2*Math.PI/3),cy-r*Math.sin(Math.PI/2+i*2*Math.PI/3));}
+  ctx.closePath(); ctx.fillStyle=g;
+  ctx.shadowColor=col.ring; ctx.shadowBlur=12; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+}
+function _drawHexagon(ctx,cx,cy,r,col) {
+  ctx.save();
+  const g=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+  g.addColorStop(0,col.a); g.addColorStop(1,col.b);
+  ctx.beginPath();
+  for(let i=0;i<6;i++){ctx.lineTo(cx+r*Math.cos(i*Math.PI/3),cy+r*Math.sin(i*Math.PI/3));}
+  ctx.closePath(); ctx.fillStyle=g;
+  ctx.shadowColor=col.ring; ctx.shadowBlur=14; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+}
+function _drawStar(ctx,cx,cy,r,col) {
+  ctx.save();
+  const g=ctx.createLinearGradient(cx,cy-r,cx,cy+r);
+  g.addColorStop(0,col.a); g.addColorStop(1,col.b);
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const ri=i%2===0?r:r*0.45;
+    ctx.lineTo(cx+ri*Math.cos(i*Math.PI/5-Math.PI/2),cy+ri*Math.sin(i*Math.PI/5-Math.PI/2));
+  }
+  ctx.closePath(); ctx.fillStyle=g;
+  ctx.shadowColor=col.ring; ctx.shadowBlur=16; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+}
+function _drawCrystal(ctx,cx,cy,r,col) {
+  ctx.save();
+  const g=ctx.createLinearGradient(cx,cy-r,cx+r,cy+r);
+  g.addColorStop(0,'#fff'); g.addColorStop(0.3,col.a); g.addColorStop(1,col.b);
+  // Crystal diamond
+  ctx.beginPath();
+  ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r*0.7,cy-r*0.2); ctx.lineTo(cx+r*0.7,cy+r*0.4);
+  ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r*0.7,cy+r*0.4); ctx.lineTo(cx-r*0.7,cy-r*0.2);
+  ctx.closePath(); ctx.fillStyle=g;
+  ctx.shadowColor=col.ring; ctx.shadowBlur=20; ctx.fill();
+  // Inner facet
+  ctx.globalAlpha=0.4;
+  ctx.beginPath(); ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r*0.7,cy-r*0.2); ctx.lineTo(cx,cy);
+  ctx.closePath(); ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+}
+async function checkAndGrantReliquias() {
+  const uid = window._fbUser?.uid;
+  const best = window.userProfile.bestStreak || 0;
+  for (const r of RELIQUIAS_DEF) {
+    if (!window.myReliquias[r.id] && r.req(best)) {
+      const serial = uid ? await window.fs.grantReliquia(uid, r.id).catch(()=>'LOCAL-'+Date.now().toString(36).toUpperCase()) : 'LOCAL-'+Date.now().toString(36).toUpperCase();
+      window.myReliquias[r.id] = { id:r.id, serial, grantedAt: new Date() };
+      showToast('🏆', `¡Reliquia "${r.name}" desbloqueada!`);
+      setTimeout(()=>renderReliquias(), 300);
+    }
+  }
+}
+
+/* ─── STORE ───────────────────────────────────────────────── */
+const STORE_ITEMS = [
+  { id:'theme_arctic',  type:'theme', key:'arctic',  name:'Tema Ártico',   desc:'Azules profundos y hielo',  emoji:'🧊', price:300 },
+  { id:'theme_nature',  type:'theme', key:'nature',  name:'Tema Bosque',   desc:'Verdes orgánicos y tierra', emoji:'🌿', price:300 },
+  { id:'theme_galaxy',  type:'theme', key:'galaxy',  name:'Tema Galaxia',  desc:'Púrpuras y cosmos oscuro',  emoji:'🌌', price:300 },
+  { id:'theme_rose',    type:'theme', key:'rose',    name:'Tema Rosa',     desc:'Rojos profundos y pasión',  emoji:'🌹', price:300 },
+  { id:'frame_flame',   type:'frame', key:'flame',   name:'Marco Llama',   desc:'Aura de fuego en tu avatar',emoji:'🔥', price:500 },
+  { id:'frame_diamond', type:'frame', key:'diamond', name:'Marco Diamante',desc:'Brillo de diamante azul',   emoji:'💎', price:500 },
+  { id:'shield',        type:'shield',key:'shield',  name:'Escudo de Racha',desc:'Protege 1 día sin romper', emoji:'🛡️', price:100 },
+];
+function renderStore() {
+  const cont = document.getElementById('store-list');
+  if (!cont) return;
+  const pts = window.userProfile.points||0;
+  const owned = window.userProfile.owned||[];
+  cont.innerHTML = STORE_ITEMS.map(it=>{
+    const own = owned.includes(it.id);
+    const isEquipped = it.type==='theme' ? window.userProfile.equippedTheme===it.key : it.type==='frame' ? window.userProfile.equippedFrame===it.key : false;
+    const btnLabel = it.type==='shield' ? `🛡️ Comprar (${it.price} pts)` : own ? (isEquipped ? '✓ Equipado':'Equipar') : `Comprar (${it.price} pts)`;
+    const btnCls = own ? (isEquipped?'owned equipped':'owned') : pts>=it.price ? '' : '';
+    return `<div class="g-card store-item">
+      <div class="store-preview">${it.emoji}</div>
+      <div class="store-info">
+        <div class="store-name">${it.name}</div>
+        <div class="store-desc">${it.desc}</div>
+      </div>
+      <button class="btn-buy ${btnCls}" onclick="buyItem('${it.id}')" ${(!own && pts<it.price)?'disabled':''}>
+        ${btnLabel}
+      </button>
+    </div>`;
+  }).join('');
+}
+function buyItem(id) {
+  const item = STORE_ITEMS.find(i=>i.id===id); if (!item) return;
+  const owned = window.userProfile.owned||[];
+  const pts   = window.userProfile.points||0;
+  if (item.type === 'shield') {
+    if (window.streaks.length === 0) return showToast('⚠️','Necesitas al menos una racha para comprar un escudo.');
+    if (pts < item.price) return showToast('⚠️','Puntos insuficientes.');
+    window.userProfile.points -= item.price;
+    // Assign to a streak
+    if (window.streaks.length > 0) { window.streaks[0].shields = (window.streaks[0].shields||0)+1; saveLocal(); saveToFirestore(); }
+    showToast('🛡️','¡Escudo adquirido!');
+  } else if (!owned.includes(id)) {
+    if (pts < item.price) return showToast('⚠️','Puntos insuficientes.');
+    window.userProfile.points -= item.price;
+    window.userProfile.owned = [...owned, id];
+    equipItem(item);
+    showToast('✨','¡Adquirido!');
+  } else {
+    equipItem(item);
+    showToast('✓', item.type==='theme'?'Tema equipado.':'Marco equipado.');
+  }
+  saveLocal();
+  const uid=window._fbUser?.uid;
+  if (uid) window.fs.saveProfile(uid,window.userProfile).catch(()=>{});
+  renderStore(); updateHeaderPts();
+}
+function equipItem(item) {
+  if (item.type==='theme') { window.userProfile.equippedTheme=item.key; applyTheme(item.key); }
+  if (item.type==='frame') { window.userProfile.equippedFrame=item.key; applyFrame(item.key); }
+}
+
+/* ─── SOCIAL ──────────────────────────────────────────────── */
+function renderSocialSection() {
+  if (_socialTab==='grupos') loadGroups();
+  if (_socialTab==='retos')  renderChallenges(window._myChallenges);
+}
+async function searchUsers(q) {
+  const cont = document.getElementById('user-results');
+  if (!q || q.length < 2) { cont.innerHTML=''; return; }
+  if (localStorage.getItem('ur_mode')==='guest') { cont.innerHTML='<p style="font-size:13px;color:var(--text-3);padding:8px">Crea una cuenta para buscar.</p>'; return; }
+  try {
+    const results = await window.fs.searchUsers(q);
+    const uid = window._fbUser?.uid;
+    cont.innerHTML = results.filter(r=>r.uid!==uid).map(r=>`
+      <div class="g-card user-item" onclick="showPubProfile('${r.uid}')">
+        <div class="user-avatar">🔥</div>
+        <div class="user-info">
+          <div class="user-display">${esc(r.username||'—')}</div>
+          <div class="user-handle">@${esc(r.username||'—')}</div>
+        </div>
+      </div>`).join('') || '<p style="font-size:13px;color:var(--text-3);padding:8px">Sin resultados.</p>';
+  } catch(e) { cont.innerHTML='<p style="font-size:12px;color:var(--text-3)">Error al buscar.</p>'; }
+}
+let _pubProfileUid = null;
+async function showPubProfile(uid) {
+  if (!uid) return;
+  _pubProfileUid = uid;
+  try {
+    const prof = await window.fs.getProfile(uid);
+    const cont = document.getElementById('pub-profile-content');
+    if (!prof || !cont) return openModal('pub-profile-modal');
+    cont.innerHTML = `<div class="pub-avatar">${esc(prof.avatar||'🔥')}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800">${esc(prof.displayName||'—')}</div>
+      <div style="font-size:13px;color:var(--text-2);margin:4px 0 8px">@${esc(prof.username||'—')}</div>
+      <div class="profile-title-badge">${esc(prof.title||'Principiante')}</div>
+      <div class="pub-stats">
+        <div class="g-card pub-stat"><div class="pub-stat-val">${prof.bestStreak||0}</div><div class="pub-stat-lbl">Mejor racha</div></div>
+        <div class="g-card pub-stat"><div class="pub-stat-val">${(prof.points||0).toLocaleString()}</div><div class="pub-stat-lbl">Puntos</div></div>
+      </div>`;
+    openModal('pub-profile-modal');
+  } catch {}
+}
+async function sendCongrats() {
+  const uid = window._fbUser?.uid; const toUid = _pubProfileUid;
+  if (!uid||!toUid) return;
+  try {
+    await window.fs.sendCongrats(uid, toUid, window.userProfile.displayName||'Alguien');
+    showToast('🎉','¡Felicitación enviada!');
+    sendNotification(uid2, 'congrats', '🎉 Felicitación', `${window.userProfile?.displayName||'Alguien'} te envió una felicitación.`, {fromUid: window._fbUser?.uid});
+    closeModal('pub-profile-modal');
+  } catch(e) {
+    showToast('⚠️', e.code==='already-sent'?'Ya felicitaste hoy.':e.message);
+  }
+}
+function openChallengeModal() {
+  if (!window._fbUser) return showToast('⚠️','Inicia sesión.');
+  closeModal('pub-profile-modal');
+  const target = document.querySelector('#pub-profile-content [style*="Syne"]')?.textContent || 'usuario';
+  document.getElementById('challenge-target').textContent = target;
+  // Populate streaks
+  const sel = document.getElementById('challenge-streak-sel');
+  if (sel) sel.innerHTML = window.streaks.map((s,i)=>`<option value="${i}">${esc(s.name)} (${s.currentStreak||0} días)</option>`).join('');
+  document.getElementById('stake-available').textContent = (window.userProfile.points||0).toLocaleString();
+  document.getElementById('challenge-stake').value = '0';
+  _challengeTargetUser = { uid: _pubProfileUid };
+  openModal('challenge-modal');
+}
+async function sendChallenge() {
+  if (!window._fbUser||!_challengeTargetUser) return;
+  const idx = parseInt(document.getElementById('challenge-streak-sel').value||'0');
+  const stake = parseInt(document.getElementById('challenge-stake').value||'0');
+  const streak = window.streaks[idx];
+  if (!streak) return showToast('⚠️','Selecciona una racha.');
+  if (stake > (window.userProfile.points||0)) return showToast('⚠️','Puntos insuficientes.');
+  try {
+    await window.fs.sendChallenge(window._fbUser.uid, _challengeTargetUser.uid, window.userProfile, '@'+(_challengeTargetUser.username||'usuario'), streak.name, streak.currentStreak||0, stake);
+    if (stake>0) { window.userProfile.points -= stake; saveLocal(); updateHeaderPts(); }
+    showToast('⚔️','¡Reto enviado!');
+    sendNotification(toUid, 'challenge_received', '⚔️ Nuevo reto', `${window.userProfile?.displayName||'Alguien'} te desafió. ¡Responde!`, {challengeId: ref?.id||''});
+    closeModal('challenge-modal');
+  } catch(e) { showToast('⚠️',e.message); }
+}
+function renderChallenges(list) {
+  const cont = document.getElementById('challenges-list');
+  if (!cont) return;
+  const uid = window._fbUser?.uid||'';
+  if (list.length===0) { cont.innerHTML=`<div class="empty-state"><span class="empty-icon">⚔️</span><div class="empty-text">Sin retos activos.<br>Reta a alguien desde su perfil.</div></div>`; return; }
+  cont.innerHTML = list.map(c=>{
+    const isTo = c.toUid===uid;
+    const status = c.status;
+    const stakeHtml = (c.stake||0)>0 ? `<div class="challenge-stake">⚡ Apuesta: ${c.stake} pts · Bote: ${c.pot||c.stake} pts</div>` : '';
+    if (status==='pending') return `<div class="g-card challenge-card pending">
+      <div class="g-card-inner">
+        <div class="challenge-hdr">
+          <span class="challenge-vs">${esc(c.fromName||c.fromUsername)} vs ${esc(c.toUsername)}</span>
+          <span class="status-badge status-pending">Pendiente</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:6px">Reto: <strong>${esc(c.streakName)}</strong></div>
+        ${stakeHtml}
+        ${isTo ? `<div class="challenge-actions">
+          <button class="btn-accept" onclick="acceptChallenge('${c.id}')">✅ Aceptar</button>
+          <button class="btn-decline" onclick="rejectChallenge('${c.id}')">✗ Rechazar</button>
+        </div>` : '<div style="font-size:11px;color:var(--text-3)">Esperando respuesta...</div>'}
+      </div>
+    </div>`;
+    return `<div class="g-card challenge-card active">
+      <div class="g-card-inner">
+        <div class="challenge-hdr">
+          <span class="challenge-vs">⚔️ ${esc(c.fromName||c.fromUsername)} vs ${esc(c.toUsername)}</span>
+          <span class="status-badge status-active">Activo</span>
+        </div>
+        ${stakeHtml}
+        <div class="challenge-progress">
+          <div class="cp-player"><div class="cp-days">${c.fromDays}</div><div class="cp-name">${esc(c.fromUsername)}</div></div>
+          <div class="cp-vs">VS</div>
+          <div class="cp-player"><div class="cp-days">${c.toDays}</div><div class="cp-name">${esc(c.toUsername)}</div></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-3)">Hábito: ${esc(c.streakName)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function acceptChallenge(id) {
+  const uid=window._fbUser?.uid; if(!uid) return;
+  const c = window._myChallenges.find(x=>x.id===id); if(!c) return;
+  const myDays = window.streaks.length>0 ? Math.max(...window.streaks.map(s=>s.currentStreak||0)) : 0;
+  if ((c.stake||0) > (window.userProfile.points||0)) return showToast('⚠️','Puntos insuficientes para la apuesta.');
+  try {
+    await window.fs.acceptChallenge(id,uid,myDays,window.userProfile,c);
+    if ((c.stake||0)>0) { window.userProfile.points -= c.stake; saveLocal(); updateHeaderPts(); }
+    showToast('⚔️','¡Reto aceptado!');
+    notifChallengeAccepted(c.fromUid, window.userProfile?.displayName||'Alguien');
+  } catch(e) { showToast('⚠️',e.message); }
+}
+async function rejectChallenge(id) {
+  const uid=window._fbUser?.uid; if(!uid) return;
+  const c=window._myChallenges.find(x=>x.id===id)||{};
+  await window.fs.rejectChallenge(id,uid,c).catch(()=>{});
+  showToast('✗','Reto rechazado.');
+}
+function updateChallengesBadge(n) {
+  ['nav-retos-badge','retos-badge'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.textContent=n||''; el.className='nav-badge'+(n>0?' show':'');
+  });
+}
+
+/* ─── GROUPS ──────────────────────────────────────────────── */
+function cycleGroupEmoji() { _groupEmojiIdx=(_groupEmojiIdx+1)%EMOJIS_GRUP.length; document.getElementById('group-emoji-sel').textContent=EMOJIS_GRUP[_groupEmojiIdx]; }
+async function createGroup() {
+  const name=document.getElementById('new-group-name').value.trim();
+  if(!name) return showToast('⚠️','Ponle nombre al grupo.');
+  if(!window._fbUser) return showToast('⚠️','Inicia sesión.');
+  try {
+    const {code}=await window.fs.createGroup(window._fbUser.uid,name,EMOJIS_GRUP[_groupEmojiIdx],window.userProfile);
+    showToast('👥',`Grupo creado. Código: ${code}`);
+    closeModal('create-group-modal');
+    loadGroups();
+  } catch(e) { showToast('⚠️',e.message); }
+}
+async function joinGroup() {
+  const code=document.getElementById('join-group-code').value.trim().toUpperCase();
+  if(code.length!==6) return showToast('⚠️','El código debe ser de 6 letras.');
+  if(!window._fbUser) return showToast('⚠️','Inicia sesión.');
+  try {
+    const g=await window.fs.findGroupByCode(code);
+    if(!g) return showToast('⚠️','Código no válido.');
+    await window.fs.joinGroup(g.id,window._fbUser.uid,window.userProfile);
+    showToast('👥','¡Te uniste al grupo!');
+    closeModal('join-group-modal');
+    loadGroups();
+  } catch(e) { showToast('⚠️',e.message); }
+}
+async function loadGroups() {
+  const cont=document.getElementById('my-groups-list'); if(!cont) return;
+  if(!window._fbUser) { cont.innerHTML='<p style="font-size:13px;color:var(--text-3);padding:8px">Inicia sesión para ver grupos.</p>'; return; }
+  cont.innerHTML='<p style="font-size:12px;color:var(--text-3)">Cargando...</p>';
+  try {
+    const groups=await window.fs.getUserGroups(window._fbUser.uid);
+    if(groups.length===0) { cont.innerHTML=`<div class="empty-state"><span class="empty-icon">👥</span><div class="empty-text">Sin grupos. Crea o únete a uno.</div></div>`; return; }
+    cont.innerHTML=groups.map(g=>`<div class="g-card group-card" onclick="showGroupDetail('${g.id}','${g.code}')">
+      <div class="g-card-inner">
+        <div class="group-card-hdr">
+          <span class="group-avatar">${esc(g.emoji||'👥')}</span>
+          <div class="group-info">
+            <div class="group-name">${esc(g.name)}</div>
+            <div class="group-meta">${g.memberCount||1} miembro${(g.memberCount||1)>1?'s':''}</div>
+          </div>
+          <span class="group-code">${g.code}</span>
+        </div>
+      </div>
+    </div>`).join('');
+  } catch(e) { cont.innerHTML='<p style="font-size:12px;color:var(--text-3)">Error al cargar grupos.</p>'; }
+}
+async function showGroupDetail(groupId, code) {
+  _currentGroupId=groupId; _currentGroupCode=code;
+  const title=document.getElementById('group-detail-title');
+  const codeEl=document.getElementById('group-detail-code');
+  const rankCont=document.getElementById('group-detail-ranking');
+  if(codeEl) codeEl.textContent=code;
+  openModal('group-detail-modal');
+  try {
+    const members=await window.fs.getGroupMembers(groupId);
+    const grp=(await window.fs.getUserGroups(window._fbUser?.uid||'')).find(g=>g.id===groupId);
+    if(title&&grp) title.textContent=grp.emoji+' '+grp.name;
+    members.sort((a,b)=>(b.bestStreak||0)-(a.bestStreak||0));
+    if(rankCont) rankCont.innerHTML=members.map((m,i)=>`<div class="group-rank-item">
+      <div class="rank-pos${i===0?' gold':i===1?' silver':i===2?' bronze':''}">${i+1}</div>
+      <div class="rank-avatar">${esc(m.avatar||'🔥')}</div>
+      <div class="rank-info"><div class="rank-display">${esc(m.displayName||'—')}</div><div class="rank-handle">@${esc(m.username||'—')}</div></div>
+      <div><div class="rank-value">${m.bestStreak||0}</div><div class="rank-value-lbl">días</div></div>
+    </div>`).join('');
+  } catch {}
+}
+function copyGroupCode() {
+  navigator.clipboard?.writeText?.(_currentGroupCode).then(()=>showToast('📋','Código copiado!')).catch(()=>{});
+}
+async function leaveGroup() {
+  if(!_currentGroupId||!window._fbUser) return;
+  if(!confirm('¿Salir del grupo?')) return;
+  await window.fs.leaveGroup(_currentGroupId,window._fbUser.uid).catch(()=>{});
+  closeModal('group-detail-modal');
+  showToast('👋','Saliste del grupo.');
+  loadGroups();
+}
+
+/* ─── MODALS ──────────────────────────────────────────────── */
+function openModal(id)  { document.getElementById(id)?.classList.add('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click',e=>{ if(e.target===el) el.classList.remove('open'); });
+});
+
+/* ─── CONFETTI ────────────────────────────────────────────── */
+function fireConfetti() {
+  const canvas=document.getElementById('confetti-canvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  const particles=Array.from({length:80},()=>({
+    x:Math.random()*canvas.width, y:-10,
+    vx:(Math.random()-0.5)*4, vy:Math.random()*4+2,
+    r:Math.random()*6+3, a:1,
+    color:['#C8622A','#E8893E','#C9953A','#A94442','#4682B4','#4E9E70'][Math.floor(Math.random()*6)],
+    rot:Math.random()*Math.PI*2, rs:(Math.random()-0.5)*0.2
+  }));
+  let frame=0;
+  function tick(){
+    frame++;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.12; p.rot+=p.rs;
+      if(frame>40) p.a=Math.max(0,p.a-0.025);
+      ctx.save(); ctx.globalAlpha=p.a;
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle=p.color; ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      ctx.restore();
+    });
+    if(frame<100) requestAnimationFrame(tick);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ─── TOAST ───────────────────────────────────────────────── */
+function showToast(icon, msg) {
+  const cont=document.getElementById('toast-container');
+  if(!cont) return;
+  const t=document.createElement('div'); t.className='toast';
+  t.innerHTML=`<span class="toast-icon">${icon}</span><span class="toast-msg">${esc(msg)}</span>`;
+  cont.appendChild(t);
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+/* ─── CAT GRID INIT ───────────────────────────────────────── */
+function initCatGrid() { _addType='hacer'; renderCatGrid(); }
+initCatGrid();
+
+/* ─── RESIZE CANVAS ───────────────────────────────────────── */
+window.addEventListener('resize',()=>{
+  const c=document.getElementById('confetti-canvas');
+  if(c){c.width=window.innerWidth;c.height=window.innerHeight;}
+});
+
+/* ─── GUEST BOOT ──────────────────────────────────────────── */
+if (localStorage.getItem('ur_mode')==='guest') {
+  autoResetStreaks();
+  showApp(); render();
+}
+
+</script>
+</body></html>
